@@ -1,0 +1,8 @@
+{
+  "invariant": "No report about a reference shows the password or token in its URL.",
+  "file": "src/domain/references/same-source.ts",
+  "find": "/ssh/i.test(scheme) ? `${login.split(\":\")[0]}@` : \"\"",
+  "replace": "login}@${\"\"",
+  "test": "test/doctor.test.ts",
+  "filter": "no reference output shows a login"
+}

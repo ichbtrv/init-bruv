@@ -1,0 +1,41 @@
+{
+  "name": "init-bruv",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prepare a repository for work with AI coding agents: AGENTS.md, a docs tree, git hooks, and a docs map.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "init-bruv": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "eval:setup": "node evals/setup/run.ts",
+    "prepack": "pnpm run build",
+    "setup:dev": "git config core.hooksPath .githooks",
+    "init-user-config": "pnpm run build && node dist/cli.js init-user-config"
+  },
+  "dependencies": {
+    "ink": "8.0.0",
+    "meow": "14.1.0",
+    "react": "19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "19.3.3",
+    "ink-testing-library": "4.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

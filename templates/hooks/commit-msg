@@ -1,0 +1,112 @@
+#!/bin/sh
+# managed by init-bruv v{{version}} — do not edit
+# Rewritten on every `init-bruv init`. Change the protected branches with `init-bruv init --protected`.
+
+PROTECTED="{{protected}}"
+PATTERN='{{pattern}}'
+EXEMPT='{{exempt}}'
+MAX_SUBJECT={{maxSubject}}
+DOCS_CHECKS="{{docsChecks}}"
+
+msg_file=$1
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+fail() {
+  printf 'commit-msg: %s\n' "$1" >&2
+  exit 1
+}
+
+# Protected branches. The very first commit of an empty repo is allowed.
+branch=$(git symbolic-ref --short -q HEAD)
+if git rev-parse -q --verify HEAD >/dev/null; then
+  for b in $PROTECTED; do
+    if [ "$branch" = "$b" ]; then
+      fail "'$branch' is protected. Commit on a branch instead: git switch -c <type>/<topic>"
+    fi
+  done
+fi
+
+# Conventional commit header.
+body=$(grep -v '^#' "$msg_file")
+header=$(printf '%s\n' "$body" | sed -n '/[^[:space:]]/{p;q;}')
+if ! printf '%s\n' "$header" | grep -Eq "$EXEMPT"; then
+  if ! printf '%s\n' "$header" | grep -Eq "$PATTERN"; then
+    fail "not a conventional commit: '$header'
+  Expected: type(scope)!: subject   (scope and ! are optional)
+  Types:    {{types}}
+  Example:  feat(auth): remember the last used login method"
+  fi
+  subject=${header#*: }
+  # ${#subject} counts bytes in some shells and locales. This leaves one ASCII character for each UTF-8 one.
+  ascii=$(printf '%s\n' "$subject" | LC_ALL=C sed -e "s/[$(printf '\200-\277')]//g" -e "s/[$(printf '\300-\377')]/x/g")
+  if [ "${#ascii}" -gt "$MAX_SUBJECT" ]; then
+    fail "subject is ${#ascii} characters; keep it to $MAX_SUBJECT or fewer."
+  fi
+fi
+
+if printf '%s\n' "$body" | grep -Eq '^Docs-Skip:[[:space:]]*[^[:space:]]'; then
+  exit 0
+fi
+
+# Docs budget: a fix or internal change shouldn't grow the docs.
+case " $DOCS_CHECKS " in
+  *' budget '*)
+    if command -v node >/dev/null 2>&1; then
+      node .githooks/check-docs-budget.mjs --staged "$header" || exit 1
+    fi
+    ;;
+esac
+
+# Docs map: staged code matching a rule needs its doc staged too.
+map=docs/docs-map
+[ -f "$map" ] || exit 0
+
+# A merge brings in changes that are already committed elsewhere.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  exit 0
+fi
+
+# git still quotes a name that holds a quote, a backslash or a control character.
+staged_paths() {
+  git -c core.quotePath=false diff --cached --name-only "$@" | LC_ALL=C sed \
+    -e '/^"/{' -e 's/^"\(.*\)"$/\1/' -e 's/\\\(["\\]\)/\1/g' -e '}'
+}
+
+# A move out of a mapped path changes that path, but a doc that was only moved away isn't updated.
+changed=$(staged_paths --no-renames)
+updated=$(staged_paths -M)
+missing=""
+nl='
+'
+set -f
+while read -r glob doc _; do
+  case $glob in ''|'#'*) continue ;; esac
+  [ -n "$doc" ] || continue
+  old_ifs=$IFS
+  IFS=$nl
+  for file in $changed; do
+    case $file in docs/*) continue ;; esac
+    # shellcheck disable=SC2254
+    case $file in
+      $glob)
+        if ! printf '%s\n' "$updated" | grep -qxF "$doc"; then
+          missing="$missing$nl  $file -> $doc"
+        fi
+        ;;
+    esac
+  done
+  IFS=$old_ifs
+done < "$map"
+
+if [ -n "$missing" ]; then
+  fail "these changes are covered by docs that aren't staged (see docs/docs-map):$missing
+
+Update and stage each doc. If a doc truly doesn't need to change, add a trailer
+to the commit message saying why, e.g.:
+  Docs-Skip: rename only, no behavior change
+
+Git doesn't tell this hook about --amend, so it can't see what the amended commit
+already holds. If that commit updated the doc, stage your change and redo it instead:
+  git reset --soft HEAD~ && git commit -C ORIG_HEAD"
+fi
+exit 0

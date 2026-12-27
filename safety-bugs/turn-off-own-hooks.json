@@ -1,0 +1,8 @@
+{
+  "invariant": "init never turns off hooks the developer has in the default hooks folder.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "state.hooksPath === undefined && ownHooks.length",
+  "replace": "false",
+  "test": "test/existing-hooks.test.ts",
+  "filter": "stay on, and the plan and the doctor name them"
+}

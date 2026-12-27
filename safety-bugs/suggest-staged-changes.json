@@ -1,0 +1,8 @@
+{
+  "invariant": "The commit command init suggests leaves out what the developer had staged.",
+  "file": "src/domain/rules/rules.ts",
+  "find": "git commit ${message} -- ${shellPaths([...paths, ...deleted])}`",
+  "replace": "git commit ${message}`",
+  "test": "test/lifecycle.test.ts",
+  "filter": "keeps the developer's staged changes staged and out of every commit (interactive, history: true)"
+}

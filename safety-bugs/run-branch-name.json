@@ -1,0 +1,8 @@
+{
+  "invariant": "A protected branch name is never run as a command by the git hooks.",
+  "file": "src/domain/rules/rules.ts",
+  "find": "escapeDoubleQuoted(protectedBranches.join(\" \"))",
+  "replace": "protectedBranches.join(\" \")",
+  "test": "test/hooks.test.ts",
+  "filter": "hold shell syntax without running them"
+}

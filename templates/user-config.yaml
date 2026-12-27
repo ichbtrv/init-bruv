@@ -1,0 +1,31 @@
+# init-bruv defaults for every project on this machine.
+# Uncomment a key to use it: init then starts from that answer.
+# A project's .init-bruv.yaml overrides this file, and flags override both.
+
+# protected: [main, master]
+# docsChecks: [frontmatter, size, links, orphans] # also samples, budget
+# docsMaxBytes: 20000
+# architectureChecks: false
+# safetyTests: false
+# pushChecks: false
+# ci: false
+# releases: false
+# githubFiles: [issue-templates, pr-template, pr-title] # also pr-size, stale-issues
+# skills: # also pr-simplify, pr-shepherd, technical-writing, or your own from a folder or git repo
+#   - pr-description
+#   - test-audit
+#   - name: release-notes
+#     path: ~/skills/release-notes
+#   - name: api-review
+#     git: https://github.com/owner/skills.git
+#     dir: skills/api-review
+# github: false
+# fill: claude # or codex
+
+# references:
+#   - name: toolkit
+#     path: ~/src/toolkit
+#     about: Shared helpers
+#   - name: ink
+#     git: https://github.com/vadimdemedes/ink.git
+#     ref: v6.0.0

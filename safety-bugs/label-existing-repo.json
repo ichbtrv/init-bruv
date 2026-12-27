@@ -1,0 +1,8 @@
+{
+  "invariant": "init only creates or recolors labels in a GitHub repo it just created.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "if (labelsOp && neededLabels.length && githubRepo) {",
+  "replace": "if (labelsOp && neededLabels.length) {",
+  "test": "test/lifecycle.test.ts",
+  "filter": "only prints commands that can't change a label when origin appeared while the agent ran"
+}

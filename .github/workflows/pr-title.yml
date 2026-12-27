@@ -1,0 +1,36 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title follows conventional commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PATTERN: '^(feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?!?: [^[:space:]].*$'
+          EXEMPT: '^(Merge |Revert "|fixup! |squash! )'
+          MAX_SUBJECT: '72'
+        run: |
+          set -eu
+          if printf '%s\n' "$PR_TITLE" | grep -Eq "$EXEMPT"; then exit 0; fi
+          if ! printf '%s\n' "$PR_TITLE" | grep -Eq "$PATTERN"; then
+            echo "::error::PR title must follow conventional commits: <type>(<scope>): <subject>. Types: feat fix docs refactor perf test build ci chore revert"
+            exit 1
+          fi
+          subject=${PR_TITLE#*": "}
+          if [ "${#subject}" -gt "$MAX_SUBJECT" ]; then
+            echo "::error::PR title subject is ${#subject} characters; the limit is $MAX_SUBJECT."
+            exit 1
+          fi

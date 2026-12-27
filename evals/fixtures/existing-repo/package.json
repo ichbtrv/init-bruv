@@ -1,0 +1,9 @@
+{
+  "name": "tidemark",
+  "version": "1.2.0",
+  "description": "Formats tide times for a harbour notice board.",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "exports": "./src/index.js",
+  "scripts": { "test": "node --test test/format.js" }
+}

@@ -1,0 +1,38 @@
+name: PR size
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # Forks get a read-only token, which can't add labels.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Label the size
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          lines=$(gh api "repos/$REPO/pulls/$PR" --jq '(.additions // 0) + (.deletions // 0)')
+          if [ "$lines" -lt 50 ]; then size="size: small"
+          elif [ "$lines" -lt 250 ]; then size="size: medium"
+          elif [ "$lines" -lt 1000 ]; then size="size: large"
+          else size="size: x-large"; fi
+          for label in "size: small" "size: medium" "size: large" "size: x-large"; do
+            gh api --method DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn --arg l "$label" '$l|@uri')" >/dev/null 2>&1 || true
+          done
+          gh api --method POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$size" >/dev/null

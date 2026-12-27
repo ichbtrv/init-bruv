@@ -1,0 +1,8 @@
+{
+  "invariant": "A failed update never leaves a hook empty or cut short.",
+  "file": "src/infrastructure/filesystem/executors.ts",
+  "find": "replaceFile(pathWithParent(root, path), content, 0o755)",
+  "replace": "writeFileSync(pathWithParent(root, path), content)",
+  "test": "test/safe-files.test.ts",
+  "filter": "keeps the old file and leaves no other behind when the write fails"
+}

@@ -1,0 +1,8 @@
+{
+  "invariant": "A test that makes its own repo never commits to the developer's repo when it runs before a push.",
+  "file": "templates/hooks/pre-push",
+  "find": "unset $(git rev-parse --local-env-vars)",
+  "replace": ":",
+  "test": "test/push-checks.test.ts",
+  "filter": "keep a command that makes its own repo out of this one"
+}

@@ -1,0 +1,8 @@
+{
+  "invariant": "init writes nothing when the project changed after the plan was made.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "JSON.stringify(current) !== JSON.stringify(planned)",
+  "replace": "false",
+  "test": "test/lifecycle.test.ts",
+  "filter": "appeared after the plan was made"
+}

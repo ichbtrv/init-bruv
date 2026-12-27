@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [{{branches}}]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30{{matrix}}
+    steps:
+{{steps}}

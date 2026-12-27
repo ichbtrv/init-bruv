@@ -1,0 +1,18 @@
+# Architecture rules: what must not import what, and what must not exist.
+#
+# One rule per line. The reason is required, because it is what an agent reads when it breaks the rule.
+#   no-import <files> <what they must not import> <reason>
+#   no-path <path> <reason>
+#   no-symlink <path> <reason>
+# Globs use shell `case` semantics, so `*` also matches `/`. Join globs with commas; `!` excludes one.
+# An import is matched by the file it leads to, or by package name: `react`, `node:*`. JavaScript and TypeScript only.
+#
+# To adopt a rule that old code already breaks, record the known breaks. The list can only shrink:
+#   node .githooks/check-architecture.mjs --update-baseline
+#
+# Examples:
+#   no-import src/shared/* src/ui/* shared code must work without the UI
+#   no-import src/*,!*.test.ts test/*,*.test.ts test helpers never ship
+#   no-import src/core/* node:*,react the core stays pure, so it can run anywhere
+#   no-path src/legacy it was replaced by src/api; add new endpoints there
+{{glossaryRule}}

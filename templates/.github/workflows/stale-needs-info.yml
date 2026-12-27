@@ -1,0 +1,29 @@
+name: Stale needs-info
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: stale-needs-info
+  cancel-in-progress: false
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639 # v9
+        with:
+          only-issue-labels: "needs more info"
+          stale-issue-label: "needs more info"
+          # The label itself marks an issue stale, so only the close delay counts.
+          days-before-issue-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          close-issue-message: "Closed because there was no reply with more information."

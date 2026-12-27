@@ -1,0 +1,8 @@
+{
+  "invariant": "Interrupting the agent stops init before it commits or creates a GitHub repo.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "blocker = `${session.agent} was interrupted`;",
+  "replace": "",
+  "test": "test/lifecycle.test.ts",
+  "filter": "commits and publishes nothing when the agent is interrupted, and shows how to finish (headless)"
+}

@@ -1,0 +1,8 @@
+{
+  "invariant": "With --commit, the commit holds none of the developer's staged changes.",
+  "file": "src/infrastructure/git/executors.ts",
+  "find": "message, \"--\", ...committed]",
+  "replace": "message]",
+  "test": "test/lifecycle.test.ts",
+  "filter": "makes one commit of its files and the agent's, and leaves the developer's work as it was (headless)"
+}

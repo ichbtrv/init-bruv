@@ -1,0 +1,8 @@
+{
+  "invariant": "The init commit never holds a file with the developer's own uncommitted work, even if the agent changed or moved it.",
+  "file": "src/domain/planning/session.ts",
+  "find": "before.unsaved.has(path) && !ours.has(path)",
+  "replace": "false",
+  "test": "test/lifecycle.test.ts",
+  "filter": "leaves out files that hold the developer's own uncommitted work, and names them"
+}

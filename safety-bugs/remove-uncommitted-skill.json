@@ -1,0 +1,8 @@
+{
+  "invariant": "skills remove never deletes work that git doesn't have.",
+  "file": "src/application/skills/skills.ts",
+  "find": "if (!tracked || changes !== \"\") throw",
+  "replace": "if (!tracked) throw",
+  "test": "test/project-skills.test.ts",
+  "filter": "removes a skill only when git has all of it"
+}

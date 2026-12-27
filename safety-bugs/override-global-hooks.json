@@ -1,0 +1,8 @@
+{
+  "invariant": "init never overrides a core.hooksPath the developer set for every repo, in a new repo either.",
+  "file": "src/infrastructure/filesystem/repo-state.ts",
+  "find": "hooksPath: readHooksPath(root)",
+  "replace": "hooksPath: isGitRepo ? readHooksPath(root) : undefined",
+  "test": "test/existing-hooks.test.ts",
+  "filter": "set for every repo is left alone"
+}

@@ -1,0 +1,8 @@
+{
+  "invariant": "init never plans to write over a file that exists.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "if (!mayReplace(owner)) return",
+  "replace": "if (false) return",
+  "test": "test/plan.test.ts",
+  "filter": "skips human-owned files that exist"
+}

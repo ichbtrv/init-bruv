@@ -1,0 +1,8 @@
+{
+  "invariant": "init stops before writing anything when its plan leads through a symlink.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "state.links.has(parent)",
+  "replace": "false",
+  "test": "test/setup.test.tsx",
+  "filter": "names a symlink it would have to write through"
+}

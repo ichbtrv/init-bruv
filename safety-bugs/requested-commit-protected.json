@@ -1,0 +1,8 @@
+{
+  "invariant": "--commit never commits on a protected branch.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "protectedBranches.includes(headBranch)",
+  "replace": "false",
+  "test": "test/plan.test.ts",
+  "filter": "stops a requested commit on a protected branch"
+}

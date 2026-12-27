@@ -1,0 +1,251 @@
+import type { Config } from "../config/config.ts";
+import { referencesSection } from "../references/references.ts";
+import { mayReplace, ownerOf, type Ownership, type Replaceable, REPO_OWNER } from "../rules/ownership.ts";
+import { refusedLink, withParents } from "../rules/paths.ts";
+import { ARCHITECTURE_RULES_PATH, chainingHelp, COMMIT_TYPES, type DocsCheck, foreignScriptHelp, HOOKS_DIR, hookVars, INIT_COMMIT_MESSAGE, isOurHooksPath, isScriptNeeded, MAX_SUBJECT, RUN_CHECKS, SAFETY_README_PATH, setupCommitParagraphs } from "../rules/rules.ts";
+import type { Agent } from "./agents.ts";
+import { CI_WORKFLOW_PATH, ciVars } from "./ci.ts";
+import { GITHUB_FILE_PATHS, type GithubFile, githubFileVars, ISSUE_TEMPLATE_LABELS, type Label, needsLabelsWorkflow } from "./github-files.ts";
+import type { RepoState, Script } from "./repo-state.ts";
+import { claudeLink, FILL_DOCS, type OutsideSkill, skillDir } from "./skills.ts";
+import { render, SCRIPT_FILES, type Templates } from "./template-files.ts";
+
+export type Answers = {
+  name: string;
+  description: string;
+  protected: string[];
+  docsChecks: DocsCheck[];
+  docsMaxBytes: number;
+  architectureChecks: boolean;
+  safetyTests: boolean;
+  pushChecks: boolean;
+  ci: boolean;
+  ciCommands: string[];
+  releases: boolean;
+  githubFiles: GithubFile[];
+  skills: string[];
+  outsideSkills?: OutsideSkill[];
+  github: boolean;
+  fill: Agent | undefined;
+  context?: string;
+  commit?: { message: string };
+};
+
+type PlannedFile = { path: string; content: string | Uint8Array; executable?: true; source?: string };
+type RepoOwner = typeof REPO_OWNER;
+
+export type Operation =
+  | { kind: "git-init"; owner: RepoOwner; branch: string }
+  | { kind: "git-branch"; owner: RepoOwner; branch: string }
+  | ({ kind: "create"; owner: Ownership } & PlannedFile)
+  | { kind: "update"; owner: Replaceable; path: string; content: string | Uint8Array }
+  | { kind: "link"; owner: Ownership; path: string; target: string }
+  | { kind: "skip"; owner: Ownership; path: string; reason: string }
+  | { kind: "git-config"; owner: RepoOwner; key: "core.hooksPath"; value: string }
+  | { kind: "fill"; owner: RepoOwner; agent: Agent; interactive: boolean; context?: string }
+  | { kind: "github-repo"; owner: RepoOwner; name: string; description: string; push: boolean }
+  | { kind: "github-labels"; owner: RepoOwner; repo: string; labels: readonly Label[] }
+  | { kind: "git-commit"; owner: RepoOwner; branch: string; isFirst: boolean; head: string | undefined; paths: string[]; deleted?: string[]; message: string }
+  | { kind: "warn"; message: string; labels?: readonly Label[] };
+
+export type OperationKind = Operation["kind"];
+export type OperationOf<Kind extends OperationKind> = { [K in Kind]: Extract<Operation, { kind: K }> }[Kind];
+export type Executors = { [Kind in OperationKind]: (op: OperationOf<Kind>, root: string) => void };
+
+const ARCHITECTURE_SECTION = `### Architecture rules
+
+[\`${ARCHITECTURE_RULES_PATH}\`](./${ARCHITECTURE_RULES_PATH}) lists what must not import what, and paths that must not exist, each with its reason. The hooks enforce it. Follow the rule instead of working around it, and never raise a count in \`docs/architecture-baseline\`: known breaks may only shrink.`;
+
+const SAFETY_SECTION = `### Safety bugs
+
+[\`safety-bugs/\`](./${SAFETY_README_PATH}) lists bugs that must never ship, each with the test that has to catch it. Add one when you write or change code that protects something: login, permissions, signatures, file paths, deletes, payments or git safety. If a bug isn't caught, fix the test, not the entry.`;
+
+export const isCiOff = ({ ciWorkflow }: Pick<RepoState, "ciWorkflow">, { ci }: Pick<Answers, "ci">) => !ci && !ciWorkflow;
+
+function stagedConflictsWith(staged: ReadonlySet<string>, paths: string[]) {
+  const targets = new Set(paths);
+  const targetsAndParents = new Set(paths.flatMap(withParents));
+  return [...staged].filter((path) => targetsAndParents.has(path) || withParents(path).some((parent) => targets.has(parent)));
+}
+
+type SkillPaths = Pick<RepoState, "existing" | "linksAllSkills">;
+
+const skip = (path: string): Operation => ({ kind: "skip", owner: ownerOf(path), path, reason: "exists" });
+
+function fileOp(existing: ReadonlySet<string>, file: PlannedFile, script?: Script): Operation {
+  const { path, content } = file;
+  const owner = ownerOf(path, script?.content);
+  if (!existing.has(path)) return { kind: "create", owner, ...file };
+  if (!mayReplace(owner)) return { kind: "skip", owner, path, reason: script ? "not managed by init-bruv" : "exists" };
+  if (script?.executable && script.content === content) return { kind: "skip", owner, path, reason: "up to date" };
+  return { kind: "update", owner, path, content };
+}
+
+const linkOp = (state: SkillPaths, name: string): Operation => {
+  const link = claudeLink(name);
+  return state.linksAllSkills || state.existing.has(link.path) ? skip(link.path) : { kind: "link", owner: ownerOf(link.path), ...link };
+};
+
+export function planSkills(state: SkillPaths, { skills, outsideSkills = [] }: Pick<Answers, "skills" | "outsideSkills">, templates: Pick<Templates, "skills">): Operation[] {
+  const isChosen = ({ name }: { name: string }) => skills.includes(name);
+  const shipped = templates.skills.filter(isChosen).flatMap(({ name, files }): Operation[] => [
+    ...files.map(({ path, body }) => fileOp(state.existing, { path, content: body })),
+    linkOp(state, name),
+  ]);
+  const outside = outsideSkills.filter(isChosen).flatMap((skill): Operation[] => {
+    const dir = skillDir(skill.name);
+    if (state.existing.has(dir)) return [skip(dir), linkOp(state, skill.name)];
+    if ("problem" in skill) return [{ kind: "warn", message: `The skill ${skill.name} was left out, because ${skill.source} couldn't be read: ${skill.problem}\nOnce that is fixed: init-bruv skills add ${skill.name}` }];
+    return [
+      ...skill.files.map(({ path, content, executable }) => fileOp(state.existing, { path: `${dir}/${path}`, content, source: skill.source, ...(executable && { executable }) })),
+      linkOp(state, skill.name),
+    ];
+  });
+  return [...shipped, ...outside];
+}
+
+function commitConflictsOf({ headBranch, partialCommitBlockedBy }: Pick<RepoState, "headBranch" | "partialCommitBlockedBy">, protectedBranches: string[]) {
+  const switchBranch = "Switch to another branch first: git switch -c chore/init-bruv";
+  return [
+    ...(partialCommitBlockedBy ? [`A ${partialCommitBlockedBy} is in progress, and git can't commit only some files until it ends. Finish or abort it first.`] : []),
+    ...(headBranch === undefined && !partialCommitBlockedBy ? [`HEAD is detached, so the commit would be on no branch. ${switchBranch}`] : []),
+    ...(headBranch !== undefined && protectedBranches.includes(headBranch) ? [`${headBranch} is a protected branch. ${switchBranch}`] : []),
+  ];
+}
+
+export function plan(
+  state: RepoState,
+  answers: Answers,
+  { interactive, templates, config = { references: [] } }: { interactive: boolean; templates: Templates; config?: Config },
+): Plan {
+  const ops: Operation[] = [];
+  // Only a repo with no commits gets the init commit, and it lands on the main protected branch:
+  // committing it on a feature branch would make that branch the repo's first and default branch.
+  const unborn = !state.isGitRepo || !state.hasCommits;
+  const onProtected = state.headBranch !== undefined && answers.protected.includes(state.headBranch);
+  const branch = (onProtected && state.headBranch) || (answers.protected[0] ?? "main");
+  if (!state.isGitRepo) ops.push({ kind: "git-init", owner: REPO_OWNER, branch });
+  else if (unborn && branch !== state.headBranch) ops.push({ kind: "git-branch", owner: REPO_OWNER, branch });
+
+  const vars = {
+    name: answers.name,
+    description:
+      answers.description.trim() ||
+      `TODO(maintainer): One or two sentences: what ${answers.name} is, what it's built on, and who it serves.`,
+    protected: answers.protected.map((b) => `\`${b}\``).join(", "),
+    rules: SCRIPT_FILES.filter((f) => state.existing.has(f))
+      .map((f) => `${f} docs/internals/03_scripts.md`)
+      .join("\n"),
+    maxSubject: String(MAX_SUBJECT),
+    commitTypes: COMMIT_TYPES.map((type) => `\`${type}\``).join(", "),
+    architecture: answers.architectureChecks ? ARCHITECTURE_SECTION : "",
+    safety: answers.safetyTests ? SAFETY_SECTION : "",
+    // An active rule would block the commit that adds it in a project that still has the file.
+    glossaryRule: `${state.existing.has("GLOSSARY.md") ? "# " : ""}no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md`,
+    references: referencesSection(config.references),
+  };
+
+  const chosen = templates.githubFiles.filter(({ name }) => answers.githubFiles.includes(name));
+  const bringsLabels = needsLabelsWorkflow(answers.githubFiles, { ciOff: isCiOff(state, answers) });
+  const githubVars = githubFileVars(answers);
+  const github = [...chosen.flatMap(({ name, files }) => (state.githubTemplates[name] ? [] : files)), ...(bringsLabels ? [templates.labels] : [])].map(({ path, body }) => ({
+    path,
+    body: render(body, githubVars),
+  }));
+
+  const human = [...templates.human, ...(answers.architectureChecks ? [templates.architectureRules] : []), ...(answers.safetyTests ? [templates.safetyReadme] : []), ...(answers.releases ? templates.release : []), ...github];
+  for (const { path, body } of human) {
+    ops.push(fileOp(state.existing, { path, content: render(body, vars).replace(/\n{3,}/g, "\n\n").replace(/\n+$/, "\n") }));
+  }
+
+  ops.push(linkOp(state, FILL_DOCS), ...planSkills(state, answers, templates));
+
+  // A second set beside the project's own would show up twice on GitHub, or hide theirs.
+  for (const { name } of chosen) {
+    const path = state.githubTemplates[name];
+    if (path) ops.push(skip(path));
+  }
+
+  if (answers.ci && state.ciWorkflow) {
+    const { path, text } = state.ciWorkflow;
+    ops.push(skip(path));
+    if (!text.includes(RUN_CHECKS)) ops.push({ kind: "warn", message: `${path} is your own, so it was left alone. To run the checks in CI too, add this step to it: sh ${RUN_CHECKS} --all` });
+  } else if (answers.ci) {
+    ops.push(fileOp(state.existing, { path: CI_WORKFLOW_PATH, content: render(templates.ciWorkflow.body, ciVars(state.ci, answers)) }));
+  }
+
+  const unchangedScripts: string[] = [];
+  for (const { path, body } of templates.hooks) {
+    if (!isScriptNeeded(path, answers) && !state.existing.has(path)) continue;
+    const op = fileOp(state.existing, { path, content: render(body, hookVars(answers)), executable: true }, state.scripts.get(path));
+    ops.push(op);
+    if (op.kind !== "skip") continue;
+    if (mayReplace(op.owner)) unchangedScripts.push(path);
+    else ops.push({ kind: "warn", message: foreignScriptHelp(path) });
+  }
+
+  const attributes = templates.hookAttributes;
+  ops.push(fileOp(state.existing, { path: attributes.path, content: attributes.body }));
+
+  const { dir: defaultHooksDir, active: ownHooks } = state.defaultHooks;
+  if (state.hooksPath === undefined && ownHooks.length) {
+    ops.push({ kind: "warn", message: [`${defaultHooksDir} has hooks of your own (${ownHooks.join(", ")}). Setting core.hooksPath would turn them off, so it was left unset.`, ...chainingHelp(defaultHooksDir)].join("\n") });
+  } else if (state.hooksPath === undefined) {
+    ops.push({ kind: "git-config", owner: REPO_OWNER, key: "core.hooksPath", value: HOOKS_DIR });
+  } else if (!isOurHooksPath(state.hooksPath)) {
+    ops.push({ kind: "warn", message: [`core.hooksPath is already '${state.hooksPath}', so it was left alone.`, ...chainingHelp(state.hooksPath)].join("\n") });
+  }
+
+  if (state.existing.has("GLOSSARY.md")) {
+    ops.push({
+      kind: "warn",
+      message: "Root GLOSSARY.md left alone. The glossary belongs in docs/internals/00_glossary.md; move its terms there.",
+    });
+  }
+  if (unborn && state.existing.has(".gitignore")) {
+    ops.push({ kind: "warn", message: "Your .gitignore isn't in the first commit, because init never commits files you already had. Commit it yourself." });
+  }
+  const written = ops.flatMap((op) => (op.kind === "create" || op.kind === "update" || op.kind === "link" ? [op.path] : []));
+  const toCommit = unborn ? [...written, ...unchangedScripts] : written;
+  const commitsFirst = unborn && toCommit.length > 0;
+  const commitsOnRequest = !unborn && answers.commit !== undefined && (toCommit.length > 0 || answers.fill !== undefined);
+  const commitConflicts = commitsOnRequest ? commitConflictsOf(state, answers.protected) : [];
+  const commitBranch = commitsFirst ? branch : commitsOnRequest ? state.headBranch : undefined;
+  const scriptsStagedDifferently = commitsFirst ? unchangedScripts.filter((path) => state.unstagedScripts.has(path)) : [];
+  const stagedConflicts = stagedConflictsWith(state.stagedPaths, [...written, ...scriptsStagedDifferently]);
+  const linkConflicts = [...new Set(written.flatMap((path) => refusedLink(path, (parent) => state.links.has(parent)) ?? []))];
+  const createsRepo = answers.github && !state.hasOrigin;
+  const context = answers.context?.trim();
+  if (answers.fill) ops.push({ kind: "fill", owner: REPO_OWNER, agent: answers.fill, interactive, ...(context && { context }) });
+  if (commitBranch !== undefined) {
+    const message = answers.commit?.message ?? INIT_COMMIT_MESSAGE;
+    ops.push({
+      kind: "git-commit",
+      owner: REPO_OWNER,
+      branch: commitBranch,
+      isFirst: commitsFirst,
+      head: state.headCommit,
+      paths: toCommit,
+      message: commitsFirst ? message : setupCommitParagraphs({ message, docsChecks: answers.docsChecks }).join("\n\n"),
+    });
+  }
+  if (answers.github && state.hasOrigin) ops.push({ kind: "warn", message: "Remote origin already exists, so no GitHub repo was created." });
+  const repo = githubRepoName(answers.name);
+  if (createsRepo) ops.push({ kind: "github-repo", owner: REPO_OWNER, name: repo, description: answers.description.trim(), push: commitsFirst });
+  const labels = ISSUE_TEMPLATE_LABELS;
+  if (!bringsLabels && written.some((path) => GITHUB_FILE_PATHS["issue-templates"].includes(path))) {
+    ops.push(createsRepo ? { kind: "github-labels", owner: REPO_OWNER, repo, labels } : { kind: "warn", message: `The issue templates use the labels ${labels.map(({ name }) => name).join(", ")}. This run doesn't create them; its report prints the commands that do.`, labels });
+  }
+  return { ops, stagedConflicts, linkConflicts, commitConflicts };
+}
+
+export type Plan = {
+  ops: Operation[];
+  stagedConflicts: string[];
+  linkConflicts: string[];
+  commitConflicts: string[];
+};
+
+export function githubRepoName(name: string) {
+  return name.replace(/^@[^/]+\//, "").replace(/[^A-Za-z0-9._-]+/g, "-");
+}

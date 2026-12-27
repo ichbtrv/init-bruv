@@ -1,0 +1,24 @@
+# Architecture rules: what must not import what, and what must not exist.
+#
+# One rule per line. The reason is required, because it is what an agent reads when it breaks the rule.
+#   no-import <files> <what they must not import> <reason>
+#   no-path <path> <reason>
+#   no-symlink <path> <reason>
+# Globs use shell `case` semantics, so `*` also matches `/`. Join globs with commas; `!` excludes one.
+# An import is matched by the file it leads to, or by package name: `react`, `node:*`. JavaScript and TypeScript only.
+#
+# To adopt a rule that old code already breaks, record the known breaks. The list can only shrink:
+#   node .githooks/check-architecture.mjs --update-baseline
+
+no-import src/* test/*,prototype/*,evals/* test helpers, prototypes and evals never ship
+no-path src/*,!src/cli.tsx,!src/domain,!src/domain/*,!src/infrastructure,!src/infrastructure/*,!src/application,!src/application/*,!src/ui,!src/ui/* every file but the command line belongs to a layer
+no-import src/domain/* src/*,!src/domain/*,templates/hooks/*,ink,react decisions need no other layer, and the hook scripts read files and run commands
+no-import src/domain/* node:*,!node:path,!node:crypto,!node:util decisions read and run nothing; a service passes in what they need
+no-import src/domain/planning/*,!src/domain/planning/plan-json.ts node:* planning is pure, so it can be tested without a filesystem
+no-import src/infrastructure/* src/application/*,src/ui/*,src/cli.tsx,ink,react reading and writing doesn't know which command it is for
+no-import src/application/* src/ui/*,src/cli.tsx,ink,react everything but the UI must work without a terminal
+no-import src/application/* node:fs,node:fs/*,node:child_process services order the steps; infrastructure reads, writes and runs
+no-import src/ui/* src/infrastructure/*,node:fs,node:fs/*,node:child_process the UI stays dumb; the CLI passes in the reads and writes
+no-import src/cli.tsx src/infrastructure/*,node:fs,node:fs/*,node:child_process the command line calls services, and doesn't know how they work
+no-import templates/hooks/* *,!node:*,!templates/hooks/*,!vitest,!vitest/* target projects have only Node, and Vitest for the safety tests
+no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md

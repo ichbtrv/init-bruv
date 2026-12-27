@@ -1,0 +1,8 @@
+{
+  "invariant": "With --commit, a rejected commit leaves none of init's files staged.",
+  "file": "src/infrastructure/git/executors.ts",
+  "find": "if (!isFirst) git(root, \"reset\"",
+  "replace": "if (false) git(root, \"reset\"",
+  "test": "test/lifecycle.test.ts",
+  "filter": "puts the index back when a hook rejects the commit"
+}

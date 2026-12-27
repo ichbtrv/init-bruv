@@ -1,0 +1,8 @@
+{
+  "invariant": "No plan or skill output shows the password or token in a skill's git URL.",
+  "file": "src/domain/planning/skills.ts",
+  "find": "withoutLogins(source.git)",
+  "replace": "source.git",
+  "test": "test/project-skills.test.ts",
+  "filter": "never shows it or writes it"
+}

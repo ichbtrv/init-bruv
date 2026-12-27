@@ -1,0 +1,8 @@
+{
+  "invariant": "init stops when it would change a file that has staged changes.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "return [...staged].filter(",
+  "replace": "return [].filter(",
+  "test": "test/plan.test.ts",
+  "filter": "names the staged files a run would change, and no others"
+}

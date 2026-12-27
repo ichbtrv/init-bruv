@@ -1,0 +1,8 @@
+{
+  "invariant": "init never replaces a hook the developer wrote.",
+  "file": "src/domain/rules/ownership.ts",
+  "find": "hookVersion(current) !== undefined",
+  "replace": "true",
+  "test": "test/plan.test.ts",
+  "filter": "leaves a developer's own pre-commit alone"
+}

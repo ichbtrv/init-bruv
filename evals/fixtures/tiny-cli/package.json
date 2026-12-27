@@ -1,0 +1,10 @@
+{
+  "name": "wordtally",
+  "version": "0.3.0",
+  "description": "Counts the words in text files.",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "bin": { "wordtally": "src/cli.js" },
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/count.js" }
+}

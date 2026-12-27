@@ -1,0 +1,8 @@
+{
+  "invariant": "The plan as JSON never shows the password or token in a URL from the config.",
+  "file": "src/domain/planning/plan-json.ts",
+  "find": "withoutLogins(value)",
+  "replace": "value",
+  "test": "test/plan-json.test.ts",
+  "filter": "never shows a login"
+}

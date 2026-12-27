@@ -1,0 +1,8 @@
+{
+  "invariant": "init never overwrites a file that appeared after it made its plan.",
+  "file": "src/infrastructure/filesystem/executors.ts",
+  "find": "{ flag: \"wx\" }",
+  "replace": "{ flag: \"w\" }",
+  "test": "test/apply.test.ts",
+  "filter": "refuses to overwrite a file that appeared after planning"
+}

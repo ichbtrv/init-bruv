@@ -1,0 +1,8 @@
+{
+  "invariant": "A push to a protected branch is blocked, also when the pushed ref's name holds a space.",
+  "file": "templates/hooks/pre-push",
+  "find": "while read -r line; do\n  # The local ref can hold spaces, as in HEAD@{1 day ago}, so take the fields from the end.\n  remote_sha=${line##* } line=${line% *}\n  remote_ref=${line##* } line=${line% *}\n  local_sha=${line##* }",
+  "replace": "while read -r _ local_sha remote_ref remote_sha; do",
+  "test": "test/hooks.test.ts",
+  "filter": "rejects pushes to a protected branch that already exists on the remote"
+}

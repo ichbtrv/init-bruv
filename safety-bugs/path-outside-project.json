@@ -1,0 +1,8 @@
+{
+  "invariant": "A path with .. never leads a write outside the project.",
+  "file": "src/infrastructure/filesystem/safe-files.ts",
+  "find": "|| parts[0] === \"..\"",
+  "replace": "",
+  "test": "test/safe-files.test.ts",
+  "filter": "never writes through a symlinked folder or file"
+}

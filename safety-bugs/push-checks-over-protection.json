@@ -1,0 +1,8 @@
+{
+  "invariant": "A push to a protected branch is blocked, also when the push checks pass.",
+  "file": "templates/hooks/pre-push",
+  "find": "[ $status = 0 ] || exit $status",
+  "replace": "",
+  "test": "test/push-checks.test.ts",
+  "filter": "never let a push to a protected branch through"
+}

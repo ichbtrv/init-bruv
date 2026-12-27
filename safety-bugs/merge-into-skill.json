@@ -1,0 +1,8 @@
+{
+  "invariant": "An outside skill is never mixed into a skill folder the project has.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "if (state.existing.has(dir)) return",
+  "replace": "if (false) return",
+  "test": "test/plan.test.ts",
+  "filter": "adds an outside skill whole, or leaves the project's folder of that name alone"
+}

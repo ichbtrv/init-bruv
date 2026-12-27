@@ -1,0 +1,8 @@
+{
+  "invariant": "--commit never commits on a branch or commit the plan didn't see.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "headCommit(root) !== commitOp.head",
+  "replace": "false",
+  "test": "test/lifecycle.test.ts",
+  "filter": "commits nothing when the agent commits, and shows how to finish"
+}

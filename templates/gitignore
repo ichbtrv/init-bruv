@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Machine-local agent settings
+.claude/settings.local.json

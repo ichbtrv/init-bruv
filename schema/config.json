@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ichbtrv/init-bruv/main/schema/config.json",
+  "title": "init-bruv config",
+  "description": "User config at $XDG_CONFIG_HOME/init-bruv/config.yaml, or project config at .init-bruv.yaml. Later levels replace scalar values; references merge by name.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "protected": {
+      "type": "array",
+      "description": "Branches the git hooks block direct commits and pushes to: exact names Git accepts, not patterns.",
+      "items": { "type": "string", "pattern": "^\\s*(?![\\s./-]|HEAD\\s*$)(?![\\s\\S]*(?:\\.\\.|@\\{|\\/[./]|\\.lock(?:\\/|\\s*$)))[^\\x00-\\x20\\x7f~^:?*\\[\\\\]*[^\\x00-\\x20\\x7f~^:?*\\[\\\\\\s./]\\s*$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "docsChecks": {
+      "type": "array",
+      "description": "Docs checks that run at commit and in CI. An empty list turns them all off.",
+      "items": { "enum": ["frontmatter", "size", "links", "orphans", "samples", "budget"] },
+      "uniqueItems": true
+    },
+    "docsMaxBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Largest page under docs/ that the size check allows, in bytes. Default: 20000."
+    },
+    "architectureChecks": {
+      "type": "boolean",
+      "description": "Enforce the rules in docs/architecture-rules at commit and in CI."
+    },
+    "safetyTests": {
+      "type": "boolean",
+      "description": "Check in CI that the tests catch the bugs listed in safety-bugs/. Needs Vitest."
+    },
+    "pushChecks": {
+      "type": "boolean",
+      "description": "Run ciCommands, and the checks that otherwise run only in CI, before each push."
+    },
+    "ci": {
+      "type": "boolean",
+      "description": "Write a GitHub Actions workflow that runs ciCommands and the checks on every pull request."
+    },
+    "ciCommands": {
+      "type": "array",
+      "description": "Commands the CI workflow and the push checks run, in order. Default: the ones init finds in the project.",
+      "items": { "type": "string", "pattern": "^[^\\n]*\\S[^\\n]*$" },
+      "uniqueItems": true
+    },
+    "releases": {
+      "type": "boolean",
+      "description": "Write a GitHub Actions workflow, run by hand, that makes a versioned GitHub Release from the commits."
+    },
+    "githubFiles": {
+      "type": "array",
+      "description": "Issue and PR templates and workflows to write to .github/. The labels they use come from a workflow, or from gh for issue-templates alone while CI is off.",
+      "items": { "enum": ["issue-templates", "pr-template", "pr-title", "pr-size", "stale-issues"] },
+      "uniqueItems": true
+    },
+    "skills": {
+      "type": "array",
+      "description": "Agent skills to write to .agents/skills/, each with a link in .claude/skills/: a built-in one by name, or where to copy one from.",
+      "items": {
+        "anyOf": [{ "enum": ["pr-description", "pr-simplify", "pr-shepherd", "test-audit", "technical-writing"] }, { "$ref": "#/$defs/skillSource" }]
+      },
+      "uniqueItems": true
+    },
+    "github": {
+      "type": "boolean",
+      "description": "Create a private GitHub repo of the same name as origin."
+    },
+    "fill": {
+      "description": "Agent that init runs, after it writes its files, to fill the TODO(maintainer) items.",
+      "enum": ["claude", "codex"]
+    },
+    "name": {
+      "type": "string",
+      "description": "Project name used in generated files."
+    },
+    "description": {
+      "type": "string",
+      "description": "One-sentence project description."
+    },
+    "menuNumbers": {
+      "type": "boolean",
+      "description": "Number the items in the init-bruv menu, so a number key opens one."
+    },
+    "references": {
+      "type": "array",
+      "description": "Repos and folders synced read-only into .references/<name> by `init-bruv refs`. Each name can be used once per file.",
+      "items": { "$ref": "#/$defs/reference" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "skillSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "not": { "enum": ["pr-description", "pr-simplify", "pr-shepherd", "test-audit", "technical-writing", "fill-docs"] },
+          "description": "Folder name under .agents/skills/. Not the name of a built-in skill."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Local folder with a SKILL.md. Supports ~/."
+        },
+        "git": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Git URL of the repo that holds the skill."
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^[^\\s-]\\S*$",
+          "description": "Tag, branch or commit SHA to copy from."
+        },
+        "dir": {
+          "type": "string",
+          "pattern": "^(?![/\\\\])(?!([\\s\\S]*[/\\\\])?\\.\\.([/\\\\]|$))[\\s\\S]*\\S",
+          "description": "The skill's folder inside the git repo. Default: the root."
+        }
+      },
+      "oneOf": [
+        { "required": ["path"], "not": { "anyOf": [{ "required": ["git"] }, { "required": ["ref"] }, { "required": ["dir"] }] } },
+        { "required": ["git"], "not": { "required": ["path"] } }
+      ]
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "Folder name under .references/."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Local git repo or loose folder. Supports ~/."
+        },
+        "git": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Remote git URL."
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Tag, branch or commit SHA to check out."
+        },
+        "about": {
+          "type": "string",
+          "description": "What the reference is for."
+        }
+      },
+      "oneOf": [{ "required": ["path"], "not": { "required": ["git"] } }, { "required": ["git"], "not": { "required": ["path"] } }]
+    }
+  }
+}

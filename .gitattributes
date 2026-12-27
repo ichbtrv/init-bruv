@@ -1,0 +1,2 @@
+# init copies these templates byte for byte into target repos, so a CRLF checkout would ship broken hooks.
+templates/hooks/** text eol=lf

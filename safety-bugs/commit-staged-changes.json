@@ -1,0 +1,8 @@
+{
+  "invariant": "The init commit never holds changes the developer had staged.",
+  "file": "src/infrastructure/git/executors.ts",
+  "find": "message, \"--\", ...committed]",
+  "replace": "message]",
+  "test": "test/lifecycle.test.ts",
+  "filter": "keeps the developer's staged changes staged and out of every commit (headless, history: false)"
+}

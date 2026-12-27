@@ -1,0 +1,8 @@
+{
+  "invariant": "The git hook blocks commits on a protected branch.",
+  "file": "templates/hooks/commit-msg",
+  "find": "if [ \"$branch\" = \"$b\" ]; then",
+  "replace": "if false; then",
+  "test": "test/hooks.test.ts",
+  "filter": "blocks commits on a protected branch once it has history"
+}

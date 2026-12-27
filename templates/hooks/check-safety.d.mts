@@ -1,0 +1,10 @@
+export type SafetyBug = { id: string; invariant: string; file: string; find: string; replace: string; test: string; filter: string };
+export type Catalog = { bugs: SafetyBug[]; errors: string[] };
+export type TestResult = { file: string; name: string; status: "passed" | "failed" | "skipped"; message: string };
+export type Report = { tests: TestResult[]; errors: { file?: string; message: string }[] };
+export type Run = { timedOut: boolean; applied: boolean; report: Report | undefined; stderr: string };
+export function validateCatalog(entries: readonly { name: string; text: string }[], readFile: (path: string) => string | undefined): Catalog;
+export function loadCatalog(root: string): Catalog;
+export function selectBugs<T extends { id: string }>(bugs: readonly T[], only: string | undefined): T[];
+export function classifyBaseline(bug: Pick<SafetyBug, "test" | "filter">, report: Report): { reason: string; passing?: undefined } | { passing: Set<string>; reason?: undefined };
+export function classifyRun(run: Run, passing: ReadonlySet<string>): { result: "caught" | "SURVIVED" | "error"; reason: string };

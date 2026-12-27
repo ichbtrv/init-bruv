@@ -1,0 +1,8 @@
+{
+  "invariant": "init never commits on top of a commit the agent made.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "if (hasCommits(root)) blocker",
+  "replace": "if (false) blocker",
+  "test": "test/lifecycle.test.ts",
+  "filter": "makes no second commit and no GitHub repo when the agent committed, and names what is left"
+}

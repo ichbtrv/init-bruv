@@ -1,0 +1,8 @@
+{
+  "invariant": "init never commits in a repo that already has commits.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "const unborn = !state.isGitRepo || !state.hasCommits;",
+  "replace": "const unborn = true;",
+  "test": "test/plan.test.ts",
+  "filter": "never commits or switches branches in a repo with history"
+}
