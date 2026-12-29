@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { saveConfig } from "../application/setup/config.ts";
-import { type ConfigSources, sameLayer, type Scope } from "../domain/config/config-edit.ts";
+import {
+  type ConfigSource,
+  type ConfigSources,
+  sameLayer,
+  type Scope,
+} from "../domain/config/config-edit.ts";
 import type { ConfigLayer } from "../domain/config/config.ts";
 
 export const SCOPES: readonly Scope[] = ["user", "project"];
 export const SCOPE_LABELS = { user: "Your defaults", project: "This project" };
 export type Status = { text: string; bad?: boolean };
+export type SaveConfig = (source: ConfigSource, next: ConfigLayer) => void;
 
 const layersOf = (sources: ConfigSources) => ({
   user: sources.user.layer,
@@ -13,7 +18,11 @@ const layersOf = (sources: ConfigSources) => ({
 });
 
 /** The unsaved edits that the config and references screens share. */
-export function useConfigSession(read: () => ConfigSources, dryRun: boolean) {
+export function useConfigSession(
+  read: () => ConfigSources,
+  saveConfig: SaveConfig,
+  dryRun: boolean,
+) {
   const [sources, setSources] = useState(read);
   const [draft, setDraft] = useState<Record<Scope, ConfigLayer>>(() => layersOf(sources));
   const changed = SCOPES.filter((scope) => !sameLayer(draft[scope], sources[scope].layer));
