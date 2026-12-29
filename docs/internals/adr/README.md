@@ -77,5 +77,6 @@ What gets easier, what gets harder, and what this rules out.
 - [0022. Commit the setup on request in a repo with history](./0022-commit-setup-on-request.md): accepted
 - [0023. Split src into layers](./0023-split-src-into-layers.md): accepted
 - [0024. Rename safety-bugs to regressions](./0024-rename-to-regressions.md): accepted
+- [0025. Commit the setup on a new branch](./0025-commit-on-a-new-branch.md): accepted
 
 0010 to 0018 record decisions that were already in force when they were written down.
