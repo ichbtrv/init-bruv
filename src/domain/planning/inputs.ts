@@ -1,4 +1,4 @@
-import type { Config, ConfigLayer } from "../config/config.ts";
+import { type Config, CONFIG_KEYS, type ConfigLayer } from "../config/config.ts";
 import { parseBranches } from "../rules/branches.ts";
 import {
   DEFAULT_DOCS_MAX_BYTES,
@@ -111,45 +111,18 @@ export function answerSources(
   project: ConfigLayer = {},
 ) {
   const sources: Partial<Record<AnswerKey, AnswerSource>> = {};
-  for (const key of [
-    "protected",
-    "docsChecks",
-    "architectureChecks",
-    "regressionTests",
-    "pushChecks",
-    "ci",
-    "ciCommands",
-    "releases",
-    "githubFiles",
-    "skills",
-    "github",
-    "fill",
-    "name",
-    "description",
-  ] as const) {
+  const hooks: ConfigLayer = {
+    protected: state.managedProtected,
+    docsChecks: state.managedDocsChecks,
+    architectureChecks: state.managedArchitectureChecks,
+    regressionTests: state.managedRegressionTests,
+    pushChecks: state.managedPushChecks,
+    ciCommands: state.managedPushCommands,
+  };
+  for (const key of CONFIG_KEYS) {
+    if (key === "docsMaxBytes" || key === "menuNumbers" || key === "references") continue;
     if (flags[key] !== undefined) sources[key] = "a flag";
-    else if (key === "protected" && state.managedProtected) sources[key] = "the current hooks";
-    else if (key === "docsChecks" && !project.docsChecks && state.managedDocsChecks)
-      sources[key] = "the current hooks";
-    else if (
-      key === "architectureChecks" &&
-      project[key] === undefined &&
-      state.managedArchitectureChecks !== undefined
-    )
-      sources[key] = "the current hooks";
-    else if (
-      key === "regressionTests" &&
-      project[key] === undefined &&
-      state.managedRegressionTests !== undefined
-    )
-      sources[key] = "the current hooks";
-    else if (
-      key === "pushChecks" &&
-      project[key] === undefined &&
-      state.managedPushChecks !== undefined
-    )
-      sources[key] = "the current hooks";
-    else if (key === "ciCommands" && project[key] === undefined && state.managedPushCommands)
+    else if (hooks[key] !== undefined && (key === "protected" || project[key] === undefined))
       sources[key] = "the current hooks";
     else if (config[key] !== undefined) sources[key] = "config";
     else if (key === "description" && state.description) sources[key] = state.description.source;

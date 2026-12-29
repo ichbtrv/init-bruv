@@ -9,7 +9,13 @@ import {
   readConfigSources,
   saveConfig,
 } from "./application/setup/config.ts";
-import { readPlanJson, readSetup, runSetup, type Setup } from "./application/setup/lifecycle.ts";
+import {
+  readPlanJson,
+  readSetup,
+  runSetup,
+  type Setup,
+  type SetupFlags,
+} from "./application/setup/lifecycle.ts";
 import { findRoot } from "./application/setup/project.ts";
 import {
   listSkills,
@@ -298,7 +304,8 @@ async function init() {
     const planned = readPlanJson(root, cli.flags);
     return "problem" in planned ? fail(planned.problem) : console.log(planned.json);
   }
-  const setup = readSetup(root, cli.flags, { interactive: isInteractive() });
+  const flags = cli.flags satisfies Record<keyof SetupFlags, unknown>;
+  const setup = readSetup(root, flags, { interactive: isInteractive() });
   if ("problem" in setup) return fail(setup.problem);
   if (isInteractive()) {
     const chosen = await openApp("setup");

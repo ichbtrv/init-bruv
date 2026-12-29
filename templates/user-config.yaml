@@ -21,6 +21,12 @@
 #     dir: skills/api-review
 # github: false
 # fill: claude # or codex
+# menuNumbers: false # number the menu's items
+
+# Usually set per project, in .init-bruv.yaml:
+# ciCommands: [pnpm lint, pnpm test]
+# name: my-project
+# description: What the project is for
 
 # references:
 #   - name: toolkit

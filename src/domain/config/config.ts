@@ -1,9 +1,18 @@
 import { parseDocument } from "yaml";
-import { type Agent, AGENTS } from "../planning/agents.ts";
-import { GITHUB_FILES, type GithubFile, isGithubFile } from "../planning/github-files.ts";
-import { isShipped, readSkillSource, type Skill, SKILLS } from "../planning/skills.ts";
-import { BRANCH_EXPECTED, isBranchName } from "../rules/branches.ts";
-import { DOCS_CHECKS, type DocsCheck, isDocsCheck } from "../rules/rules.ts";
+import { AGENTS } from "../planning/agents.ts";
+import { parseCommands } from "../planning/ci.ts";
+import { GITHUB_FILES, isGithubFile, parseGithubFiles } from "../planning/github-files.ts";
+import {
+  isShipped,
+  namedSkills,
+  parseSkills,
+  readSkillSource,
+  type Skill,
+  SKILLS,
+  skillSources,
+} from "../planning/skills.ts";
+import { BRANCH_EXPECTED, isBranchName, parseBranches } from "../rules/branches.ts";
+import { DOCS_CHECKS, isDocsCheck, parseDocsChecks } from "../rules/rules.ts";
 
 export const USER_CONFIG_DIR = "init-bruv";
 export const FORMER_USER_CONFIG_DIR = "ichbtrv-init";
@@ -39,27 +48,114 @@ export type Reference =
   | { name: string; path: string; ref?: string; about?: string; git?: never }
   | { name: string; git: string; ref?: string; about?: string; path?: never };
 
-export type Config = {
-  protected?: string[];
-  docsChecks?: DocsCheck[];
-  docsMaxBytes?: number;
-  architectureChecks?: boolean;
-  regressionTests?: boolean;
-  pushChecks?: boolean;
-  ci?: boolean;
-  ciCommands?: string[];
-  releases?: boolean;
-  githubFiles?: GithubFile[];
-  skills?: Skill[];
-  github?: boolean;
-  fill?: Agent;
-  name?: string;
-  description?: string;
-  menuNumbers?: boolean;
-  references: Reference[];
+type ConfigKey = (typeof CONFIG_KEYS)[number];
+type Report = (key: string | undefined, expected: string, reason?: string) => undefined;
+type Reader = {
+  fromFile: (value: unknown, err: Report, key: string) => unknown;
+  fromText?: (
+    text: string,
+    layer: { skills?: Skill[] },
+  ) => { value: unknown } | { error: string } | { unchecked: unknown };
 };
 
-export type ConfigLayer = Partial<Omit<Config, "references">> & { references?: Reference[] };
+const plainText = {
+  fromFile: (value: unknown, err: Report, key: string) =>
+    typeof value === "string" ? value : err(key, "a string"),
+  fromText: (typed: string) => ({ unchecked: typed }),
+};
+const yesOrNo = {
+  fromFile: (value: unknown, err: Report, key: string) =>
+    typeof value === "boolean" ? value : err(key, "a boolean"),
+  fromText: (typed: string) => ({
+    unchecked: /^(yes|true)$/i.test(typed) ? true : /^(no|false)$/i.test(typed) ? false : typed,
+  }),
+};
+
+export const READERS = {
+  protected: {
+    fromFile: (value, err, key) => {
+      if (
+        !Array.isArray(value) ||
+        value.length === 0 ||
+        !value.every((b) => typeof b === "string" && b.trim())
+      )
+        return err(key, "a list of branch names");
+      const invalid = value.flatMap((name: string, i) => (isBranchName(name) ? [] : [{ name, i }]));
+      for (const { name, i } of invalid)
+        err(`${key}[${i}]`, BRANCH_EXPECTED, `${JSON.stringify(name)} isn't one`);
+      return invalid.length ? undefined : value.map((b: string) => b.trim());
+    },
+    fromText: (typed) => {
+      const parsed = parseBranches(typed);
+      return "error" in parsed ? parsed : { value: parsed.branches };
+    },
+  },
+  docsChecks: {
+    fromFile: (value, err, key) =>
+      Array.isArray(value) && value.every(isDocsCheck)
+        ? value
+        : err(key, `a list of: ${DOCS_CHECKS.join(", ")}`),
+    fromText: (typed) => {
+      const parsed = parseDocsChecks(typed);
+      return "error" in parsed ? parsed : { value: parsed.checks };
+    },
+  },
+  docsMaxBytes: {
+    fromFile: (value, err, key) =>
+      typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+        ? value
+        : err(key, "a whole number of bytes, 1 or more"),
+    fromText: (typed) => ({ unchecked: Number(typed) }),
+  },
+  architectureChecks: yesOrNo,
+  regressionTests: yesOrNo,
+  pushChecks: yesOrNo,
+  ci: yesOrNo,
+  ciCommands: {
+    fromFile: (value, err, key) =>
+      Array.isArray(value) &&
+      value.every((c) => typeof c === "string" && c.trim() && !c.includes("\n"))
+        ? value.map((c: string) => c.trim())
+        : err(key, "a list of commands, each on one line"),
+    fromText: (typed) => ({ unchecked: parseCommands(typed) }),
+  },
+  releases: yesOrNo,
+  githubFiles: {
+    fromFile: (value, err, key) =>
+      Array.isArray(value) && value.every(isGithubFile)
+        ? value
+        : err(key, `a list of: ${GITHUB_FILES.join(", ")}`),
+    fromText: (typed) => {
+      const parsed = parseGithubFiles(typed);
+      return parsed.files ? { value: parsed.files } : { error: parsed.error };
+    },
+  },
+  skills: {
+    fromFile: parseSkillList,
+    fromText: (typed, layer) => {
+      const sources = skillSources(layer.skills);
+      const parsed = parseSkills(typed, sources);
+      return parsed.skills
+        ? { value: namedSkills(parsed.skills, sources) }
+        : { error: parsed.error };
+    },
+  },
+  github: yesOrNo,
+  fill: {
+    fromFile: (value, err, key) =>
+      AGENTS.find((agent) => agent === value) ?? err(key, `one of: ${AGENTS.join(", ")}`),
+    fromText: plainText.fromText,
+  },
+  name: plainText,
+  description: plainText,
+  menuNumbers: yesOrNo,
+  references: { fromFile: parseReferences },
+} satisfies Record<ConfigKey, Reader>;
+
+export type ConfigLayer = {
+  [K in ConfigKey]?: ReturnType<(typeof READERS)[K]["fromFile"]>;
+};
+export type Config = ConfigLayer & { references: Reference[] };
 export type ConfigError = { file: string; key?: string; expected: string; reason?: string };
 export type ConfigFile = { file: string; scope: "user" | "project"; text: string };
 
@@ -74,8 +170,9 @@ export function parseConfig(
 ): { layer: ConfigLayer; errors: ConfigError[] } {
   const errors: ConfigError[] = [];
   const layer: ConfigLayer = {};
-  const err = (key: string | undefined, expected: string, reason?: string) =>
+  const err: Report = (key, expected, reason) => {
     errors.push({ file, ...(key && { key }), expected, ...(reason && { reason }) });
+  };
 
   const doc = parseDocument(text);
   if (doc.errors.length) {
@@ -96,92 +193,16 @@ export function parseConfig(
       err(key, "regressionTests", "this key was renamed");
       continue;
     }
-    if (!(CONFIG_KEYS as readonly string[]).includes(key)) {
+    if (!isConfigKey(key)) {
       err(key, `one of: ${CONFIG_KEYS.join(", ")}`, "unknown key");
       continue;
     }
-    if (key === "protected") {
-      if (
-        !Array.isArray(value) ||
-        value.length === 0 ||
-        !value.every((b) => typeof b === "string" && b.trim())
-      ) {
-        err(key, "a list of branch names");
-        continue;
-      }
-      const invalid = value.flatMap((name: string, i) => (isBranchName(name) ? [] : [{ name, i }]));
-      for (const { name, i } of invalid)
-        err(`${key}[${i}]`, BRANCH_EXPECTED, `${JSON.stringify(name)} isn't one`);
-      if (invalid.length) continue;
-      layer.protected = value.map((b: string) => b.trim());
-    } else if (key === "docsChecks") {
-      if (!Array.isArray(value) || !value.every(isDocsCheck)) {
-        err(key, `a list of: ${DOCS_CHECKS.join(", ")}`);
-        continue;
-      }
-      layer.docsChecks = value;
-    } else if (key === "githubFiles") {
-      if (!Array.isArray(value) || !value.every(isGithubFile)) {
-        err(key, `a list of: ${GITHUB_FILES.join(", ")}`);
-        continue;
-      }
-      layer.githubFiles = value;
-    } else if (key === "skills") {
-      const skills = parseSkillList(value, err);
-      if (skills) layer.skills = skills;
-    } else if (key === "ciCommands") {
-      if (
-        !Array.isArray(value) ||
-        !value.every((c) => typeof c === "string" && c.trim() && !c.includes("\n"))
-      ) {
-        err(key, "a list of commands, each on one line");
-        continue;
-      }
-      layer.ciCommands = value.map((c: string) => c.trim());
-    } else if (key === "docsMaxBytes") {
-      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-        err(key, "a whole number of bytes, 1 or more");
-        continue;
-      }
-      layer.docsMaxBytes = value;
-    } else if (
-      key === "architectureChecks" ||
-      key === "regressionTests" ||
-      key === "pushChecks" ||
-      key === "ci" ||
-      key === "releases" ||
-      key === "github" ||
-      key === "menuNumbers"
-    ) {
-      if (typeof value !== "boolean") {
-        err(key, "a boolean");
-        continue;
-      }
-      layer[key] = value;
-    } else if (key === "fill") {
-      if (typeof value !== "string" || !(AGENTS as readonly string[]).includes(value)) {
-        err(key, `one of: ${AGENTS.join(", ")}`);
-        continue;
-      }
-      layer.fill = value as Agent;
-    } else if (key === "name" || key === "description") {
-      if (typeof value !== "string") {
-        err(key, "a string");
-        continue;
-      }
-      layer[key] = value;
-    } else if (key === "references") {
-      const refs = parseReferences(value, err);
-      if (refs) layer.references = refs;
-    }
+    setKey(layer, key, READERS[key].fromFile(value, err, key));
   }
   return { layer, errors };
 }
 
-function parseSkillList(
-  value: unknown,
-  err: (key: string | undefined, expected: string, reason?: string) => void,
-) {
+function parseSkillList(value: unknown, err: Report) {
   const expected = `a list of: ${SKILLS.join(", ")}, or a source with a name and a path or git`;
   if (!Array.isArray(value)) return err("skills", expected);
   const skills: Skill[] = [];
@@ -198,10 +219,7 @@ function parseSkillList(
   return skills.length === value.length ? skills : undefined;
 }
 
-function parseReferences(
-  value: unknown,
-  err: (key: string | undefined, expected: string, reason?: string) => void,
-) {
+function parseReferences(value: unknown, err: Report) {
   if (!Array.isArray(value)) {
     err("references", "a list of reference objects");
     return undefined;
@@ -276,23 +294,7 @@ function parseReferences(
 export function mergeConfigs(layers: ConfigLayer[]): Config {
   const config: Config = { references: [] };
   for (const layer of layers) {
-    if (layer.protected !== undefined) config.protected = layer.protected;
-    if (layer.docsChecks !== undefined) config.docsChecks = layer.docsChecks;
-    if (layer.docsMaxBytes !== undefined) config.docsMaxBytes = layer.docsMaxBytes;
-    if (layer.architectureChecks !== undefined)
-      config.architectureChecks = layer.architectureChecks;
-    if (layer.regressionTests !== undefined) config.regressionTests = layer.regressionTests;
-    if (layer.pushChecks !== undefined) config.pushChecks = layer.pushChecks;
-    if (layer.ci !== undefined) config.ci = layer.ci;
-    if (layer.ciCommands !== undefined) config.ciCommands = layer.ciCommands;
-    if (layer.releases !== undefined) config.releases = layer.releases;
-    if (layer.githubFiles !== undefined) config.githubFiles = layer.githubFiles;
-    if (layer.skills !== undefined) config.skills = layer.skills;
-    if (layer.github !== undefined) config.github = layer.github;
-    if (layer.fill !== undefined) config.fill = layer.fill;
-    if (layer.name !== undefined) config.name = layer.name;
-    if (layer.description !== undefined) config.description = layer.description;
-    if (layer.menuNumbers !== undefined) config.menuNumbers = layer.menuNumbers;
+    for (const key of CONFIG_KEYS) if (key !== "references") setKey(config, key, layer[key]);
     for (const ref of layer.references ?? []) {
       const i = config.references.findIndex((r) => r.name === ref.name);
       if (i >= 0) config.references[i] = ref;
@@ -320,6 +322,13 @@ export function loadConfig(files: { file: string; text: string }[]): {
 export function projectLayer(files: ConfigFile[]) {
   const project = files.find(({ scope }) => scope === "project");
   return project ? parseConfig(project.text, project.file).layer : {};
+}
+
+const isConfigKey = (key: string): key is ConfigKey =>
+  (CONFIG_KEYS as readonly string[]).includes(key);
+
+function setKey<K extends ConfigKey>(layer: ConfigLayer, key: K, value: ConfigLayer[K]) {
+  if (value !== undefined) layer[key] = value;
 }
 
 function isMapping(value: unknown): value is Record<string, unknown> {
