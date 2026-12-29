@@ -13,12 +13,11 @@ import { Report } from "./Report.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 import { SetupScreen } from "./SetupScreen.tsx";
 import { type SkillActions, SkillsScreen } from "./SkillsScreen.tsx";
-import { Splash } from "./Splash.tsx";
 
 type Page =
   | { kind: "setup"; setup: Setup }
   | { kind: "setup-problem"; text: string }
-  | { kind: "splash" | "menu" | "config" | "skills" | "doctor" | "settings" }
+  | { kind: "menu" | "config" | "skills" | "doctor" | "settings" }
   | { kind: "references"; from: "menu" | "config"; focus: { scope: Scope; name: string | undefined } };
 type Props = {
   root: string;
@@ -40,7 +39,11 @@ type Props = {
 export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus, runDoctor, runRefs, loadSkill, skillActions, readSetup, onSetup }: Props) {
   const { exit } = useApp();
   const session = useConfigSession(readConfig, dryRun);
-  const [page, setPage] = useState<Page>({ kind: start === "config" ? "config" : "splash" });
+  const setupPage = (): Page => {
+    const setup = readSetup();
+    return "problem" in setup ? { kind: "setup-problem", text: setup.problem } : { kind: "setup", setup };
+  };
+  const [page, setPage] = useState<Page>(() => (start === "setup" ? setupPage() : { kind: start }));
   const [last, setLast] = useState<MenuChoice>("init");
   const [configView, setConfigView] = useState<ConfigView>({ scope: "user", row: 0 });
 
@@ -49,22 +52,16 @@ export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus
     session.reload();
     setPage({ kind: "menu" });
   };
-  const openSetup = () => {
-    const setup = readSetup();
-    setPage("problem" in setup ? { kind: "setup-problem", text: setup.problem } : { kind: "setup", setup });
-  };
   const choose = (choice: MenuChoice) => {
     if (choice === "quit") return exit();
     // The files may have been edited by hand since the menu opened.
     session.reload();
     setLast(choice);
-    if (choice === "init") return openSetup();
+    if (choice === "init") return setPage(setupPage());
     setPage(choice === "references" ? { kind: choice, from: "menu", focus: { scope: "user", name: undefined } } : { kind: choice });
   };
 
   switch (page.kind) {
-    case "splash":
-      return <Splash colorDepth={colorDepth} onContinue={() => (start === "setup" ? openSetup() : setPage({ kind: "menu" }))} />;
     case "menu":
       return <Menu root={root} dryRun={dryRun} numbers={effective("menuNumbers", session.draft)?.value === true} colorDepth={colorDepth} initial={last} onChoose={choose} />;
     case "setup":

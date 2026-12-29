@@ -1,7 +1,7 @@
 import { Box, Text, useInput, useWindowSize } from "ink";
 import { useState } from "react";
 import { Screen, useBodyRows } from "./Screen.tsx";
-import { TITLE_COLUMNS, TITLE_ROWS, titleLines } from "./splash-art.ts";
+import { TITLE_COLUMNS, TITLE_ROWS, titleLines } from "./banner-art.ts";
 
 const ITEMS = [
   { key: "init", label: "Set up this project", help: "Write AGENTS.md, docs/ and the git hooks. Safe to re-run." },
