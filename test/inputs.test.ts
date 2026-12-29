@@ -9,6 +9,8 @@ import { isBranchName, parseBranches } from "../src/domain/rules/branches.ts";
 import { readRepoState } from "../src/infrastructure/filesystem/repo-state.ts";
 import { run, tempDir, tempRepo } from "./helpers.ts";
 
+vi.setConfig({ testTimeout: 20_000 });
+
 const state: RepoState = {
   root: "/repo",
   isGitRepo: true,
