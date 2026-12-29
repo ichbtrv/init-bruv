@@ -1,5 +1,5 @@
 ---
-description: The decisions behind the commit-time and CI checks for secrets, docs, architecture rules and safety bugs.
+description: The decisions behind the commit-time and CI checks for secrets, docs, architecture rules and regressions.
 related:
   - docs/internals/01_architecture.md
 ---
@@ -46,18 +46,18 @@ What runs before a push, and why, is in [ADR 0021](./adr/0021-run-checks-before-
 - **A commit checks only the staged files, unless a rule, the baseline, a `package.json` or a tsconfig is staged.** Those can break a rule in a file that isn't part of the commit.
 - **Imports are found by a small scanner, not a parser**, for the same reason the samples check reads text. It skips comments, strings and templates, and follows relative paths, tsconfig `paths`, `#imports` and workspace packages, because an alias it couldn't follow would hide a break without saying so. `paths` and `baseUrl` are inherited through `extends` one by one, as TypeScript does. Only direct imports count, and type-only ones do too.
 
-## Safety bugs
+## Regressions
 
-- **Safety bugs are applied in memory, where Node reads the file.** `check-safety-inject.mjs` is loaded with `--import` into Vitest and every Node process below it, and patches file reads. That one place covers code a test imports and files it reads itself, such as the hook templates, and it leaves the project's own Vitest config and setup files alone. It doesn't reach a built `dist/`, so an end-to-end test can't be the one that catches a bug. The first read leaves a marker, so a test that never loads the file is reported as that, not as a weak test.
-- **Each safety bug runs in a process of its own with a time limit**, because a bug can make code loop forever. Test files run in parallel, but one file never runs beside itself, and a project that turned off `fileParallelism` gets one run at a time: tests that fail each other would look like a caught bug.
-- **The safety run turns off Vitest's cache on disk.** Its key can't tell one bug from the next, so a run could get an earlier bug's code, and broken code would stay in `node_modules`.
-- **Safety tests run only with `--all` and before a push**, because each bug is a test run. A bug only counts as caught when its test passes without it and fails with it. A file that no longer loads doesn't count.
+- **Regressions are applied in memory, where Node reads the file.** `check-safety-inject.mjs` is loaded with `--import` into Vitest and every Node process below it, and patches file reads. That one place covers code a test imports and files it reads itself, such as the hook templates, and it leaves the project's own Vitest config and setup files alone. It doesn't reach a built `dist/`, so an end-to-end test can't be the one that catches a bug. The first read leaves a marker, so a test that never loads the file is reported as that, not as a weak test.
+- **Each regression runs in a process of its own with a time limit**, because a bug can make code loop forever. Test files run in parallel, but one file never runs beside itself, and a project that turned off `fileParallelism` gets one run at a time: tests that fail each other would look like a caught bug.
+- **The regression run turns off Vitest's cache on disk.** Its key can't tell one bug from the next, so a run could get an earlier bug's code, and broken code would stay in `node_modules`.
+- **Regression tests run only with `--all` and before a push**, because each bug is a test run. A bug only counts as caught when its test passes without it and fails with it. A file that no longer loads doesn't count.
 
 ## This repo's own copies
 
 This repo uses what it ships, so many files exist both here and in `templates/`. [`own-files.test.ts`](../../test/own-files.test.ts) compares them with a plan made from this repo's own config, in `pnpm test` and so in CI.
 
-- **The template is the source, and the copy is generated from it.** Edit the template, then [update the copy](../operations/00_development.md#git-hooks). This covers the hooks and checks, the skills and their Claude Code links, the GitHub files, `CLAUDE.md` and `safety-bugs/README.md`. Values such as branch names are filled in the way `init` does it, so they don't count as a difference.
+- **The template is the source, and the copy is generated from it.** Edit the template, then [update the copy](../operations/00_development.md#git-hooks). This covers the hooks and checks, the skills and their Claude Code links, the GitHub files, `CLAUDE.md` and `regressions/README.md`. Values such as branch names are filled in the way `init` does it, so they don't count as a difference.
 - **Files a project fills in are their own source here.** `AGENTS.md`, `README.md`, `.gitignore` and most of `docs/` start from a template and then differ. The test lists each with its reason, and fails when one no longer differs. Nothing compares their wording, so a convention changed in one still has to be carried to the other by hand.
 - **A new template is compared by default.** It needs a matching copy or an entry in that list as soon as this repo's config turns it on. A hook, skill or GitHub file here that `init` wouldn't write fails too, so a removed template can't leave its copy behind.
 - **Some templates have no copy here:** scripts for checks this repo leaves off, the starter user config, and the `.d.mts` files, which only type the scripts for this repo's own code and tests.

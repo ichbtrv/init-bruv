@@ -33,7 +33,7 @@ export type RepoState = {
   managedDocsChecks: DocsCheck[] | undefined;
   managedDocsMaxBytes: number | undefined;
   managedArchitectureChecks: boolean | undefined;
-  managedSafetyTests: boolean | undefined;
+  managedRegressionTests: boolean | undefined;
   managedPushChecks: boolean | undefined;
   managedPushCommands: string[] | undefined;
   scripts: ReadonlyMap<string, Script>;

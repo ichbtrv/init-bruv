@@ -15,7 +15,7 @@ afterEach(() => void vi.unstubAllEnvs());
 
 const NEW_DOC = "docs/internals/04_counting.md";
 const ADD_DOC = `printf '# Counting\\n' > ${NEW_DOC}`;
-const ANSWERS: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const ANSWERS: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 const MODES = [{ mode: "headless", interactive: false }, { mode: "interactive", interactive: true }];
 
 function standIn(name: string, script: string) {

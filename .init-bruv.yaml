@@ -1,6 +1,6 @@
 docsChecks: [frontmatter, size, links, orphans]
 architectureChecks: true
-safetyTests: true
+regressionTests: true
 ci: true
 ciCommands: [pnpm run typecheck, pnpm run test]
 releases: true

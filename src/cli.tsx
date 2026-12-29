@@ -34,10 +34,10 @@ const cli = meow(
     --docs-checks <check,...>   Docs checks for commits and CI, or none: frontmatter, size, links,
                                 orphans, samples, budget (default: none)
     --architecture-checks       Enforce docs/architecture-rules at commit and in CI (default: no)
-    --safety-tests              Check in CI that tests catch the bugs in safety-bugs/ (needs Vitest;
+    --regression-tests          Check in CI that tests catch the bugs in regressions/ (needs Vitest;
                                 default: no)
     --push-checks               Before each push, run the commands of --ci-commands and the checks that
-                                otherwise run only in CI: orphans, samples, safety tests (default: no)
+                                otherwise run only in CI: orphans, samples, regression tests (default: no)
     --ci                        Write a GitHub Actions workflow that runs your commands and the checks
                                 (default: no)
     --ci-commands <cmd,...>     What the workflow and the push checks run, or none (turns on --ci unless
@@ -90,7 +90,7 @@ const cli = meow(
       protected: { type: "string" },
       docsChecks: { type: "string" },
       architectureChecks: { type: "boolean" },
-      safetyTests: { type: "boolean" },
+      regressionTests: { type: "boolean" },
       pushChecks: { type: "boolean" },
       ci: { type: "boolean" },
       ciCommands: { type: "string" },

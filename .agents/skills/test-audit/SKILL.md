@@ -45,7 +45,7 @@ These are reasons to look, not verdicts. A slow test, or one that reads a file, 
 5. **Prove a duplicate.** Break the code on purpose in the way the test guards against, and check that the other test fails. Undo it by hand straight away, and check `git diff`. Do this only in files with no uncommitted work of the developer's.
 6. **Then choose:** keep, merge into another test, rewrite at a better level, or delete. When you delete the last test of code nothing else calls, delete that code too.
 
-Never delete a test because it fails, or to make a change pass. Be slow to remove tests for security, data loss, migrations or git safety. If the project has a `safety-bugs/` folder, a test named there stays.
+Never delete a test because it fails, or to make a change pass. Be slow to remove tests for security, data loss, migrations or git safety. If the project has a `regressions/` folder, a test named there stays.
 
 ## Hand back
 

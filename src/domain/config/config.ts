@@ -9,7 +9,7 @@ export const USER_CONFIG_DIR = "init-bruv";
 export const FORMER_USER_CONFIG_DIR = "ichbtrv-init";
 export const USER_CONFIG_NAMES = ["config.yaml", "config.yml"] as const;
 export const PROJECT_CONFIG_NAMES = [".init-bruv.yaml", ".init-bruv.yml", ".ichbtrv-init.yaml", ".ichbtrv-init.yml"] as const;
-export const CONFIG_KEYS = ["protected", "docsChecks", "docsMaxBytes", "architectureChecks", "safetyTests", "pushChecks", "ci", "ciCommands", "releases", "githubFiles", "skills", "github", "fill", "name", "description", "menuNumbers", "references"] as const;
+export const CONFIG_KEYS = ["protected", "docsChecks", "docsMaxBytes", "architectureChecks", "regressionTests", "pushChecks", "ci", "ciCommands", "releases", "githubFiles", "skills", "github", "fill", "name", "description", "menuNumbers", "references"] as const;
 export const REFERENCE_KEYS = ["name", "path", "git", "ref", "about"] as const;
 
 export type Reference =
@@ -21,7 +21,7 @@ export type Config = {
   docsChecks?: DocsCheck[];
   docsMaxBytes?: number;
   architectureChecks?: boolean;
-  safetyTests?: boolean;
+  regressionTests?: boolean;
   pushChecks?: boolean;
   ci?: boolean;
   ciCommands?: string[];
@@ -66,6 +66,10 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
   }
 
   for (const [key, value] of Object.entries(data)) {
+    if (key === "safetyTests") {
+      err(key, "regressionTests", "this key was renamed");
+      continue;
+    }
     if (!(CONFIG_KEYS as readonly string[]).includes(key)) {
       err(key, `one of: ${CONFIG_KEYS.join(", ")}`, "unknown key");
       continue;
@@ -106,7 +110,7 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
         continue;
       }
       layer.docsMaxBytes = value;
-    } else if (key === "architectureChecks" || key === "safetyTests" || key === "pushChecks" || key === "ci" || key === "releases" || key === "github" || key === "menuNumbers") {
+    } else if (key === "architectureChecks" || key === "regressionTests" || key === "pushChecks" || key === "ci" || key === "releases" || key === "github" || key === "menuNumbers") {
       if (typeof value !== "boolean") {
         err(key, "a boolean");
         continue;
@@ -223,7 +227,7 @@ export function mergeConfigs(layers: ConfigLayer[]): Config {
     if (layer.docsChecks !== undefined) config.docsChecks = layer.docsChecks;
     if (layer.docsMaxBytes !== undefined) config.docsMaxBytes = layer.docsMaxBytes;
     if (layer.architectureChecks !== undefined) config.architectureChecks = layer.architectureChecks;
-    if (layer.safetyTests !== undefined) config.safetyTests = layer.safetyTests;
+    if (layer.regressionTests !== undefined) config.regressionTests = layer.regressionTests;
     if (layer.pushChecks !== undefined) config.pushChecks = layer.pushChecks;
     if (layer.ci !== undefined) config.ci = layer.ci;
     if (layer.ciCommands !== undefined) config.ciCommands = layer.ciCommands;

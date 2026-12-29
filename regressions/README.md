@@ -1,4 +1,4 @@
-# Safety bugs
+# Regressions
 
 A passing test suite doesn't prove that safety-critical code is tested. Each JSON file here is a bug that must never ship. The check applies one at a time, in memory, runs the test that should notice, and fails if that test still passes.
 

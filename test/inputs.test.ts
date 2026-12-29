@@ -31,7 +31,7 @@ const state: RepoState = {
   managedDocsChecks: undefined,
   managedDocsMaxBytes: undefined,
   managedArchitectureChecks: undefined,
-  managedSafetyTests: undefined,
+  managedRegressionTests: undefined,
   managedPushChecks: undefined,
   managedPushCommands: undefined,
   scripts: new Map(),

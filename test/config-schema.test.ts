@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { formatValue, type OptionKey, OPTIONS, parseOption, SETTINGS } from "../src/domain/config/config-edit.ts";
-import { CONFIG_KEYS, loadConfig, parseConfig, REFERENCE_KEYS } from "../src/domain/config/config.ts";
+import { CONFIG_KEYS, formatConfigError, loadConfig, parseConfig, REFERENCE_KEYS } from "../src/domain/config/config.ts";
 import { AGENTS } from "../src/domain/planning/agents.ts";
 import { GITHUB_FILES } from "../src/domain/planning/github-files.ts";
 import { FILL_DOCS, SKILL_SOURCE_KEYS, SKILLS } from "../src/domain/planning/skills.ts";
@@ -78,7 +78,7 @@ const CASES: Record<Key, { valid: unknown[]; invalid: unknown[] }> = {
   docsChecks: { valid: [[...DOCS_CHECKS], []], invalid: [["link"], [1], "size", null] },
   docsMaxBytes: { valid: [20_000, 1, Number.MAX_SAFE_INTEGER], invalid: [0, 1.5, Number.MAX_SAFE_INTEGER + 1, "1", null] },
   architectureChecks: flag,
-  safetyTests: flag,
+  regressionTests: flag,
   pushChecks: flag,
   ci: flag,
   ciCommands: { valid: [["pnpm run test", "just lint"], [], [" a "]], invalid: [[""], [" "], ["a\nb"], ["a\n"], [1], "a", null] },
@@ -183,4 +183,10 @@ describe("the config merge and editor", () => {
     const value = full[key] as Parameters<typeof formatValue>[0];
     expect(parseOption(key satisfies OptionKey, formatValue(value), full)).toEqual({ value });
   });
+});
+
+it("names the new key when a config still has the former one", () => {
+  const { layer, errors } = parseConfig("safetyTests: true\n", "config.yaml");
+  expect(layer).toEqual({});
+  expect(errors.map(formatConfigError)).toEqual([expect.stringMatching(/safetyTests: expected regressionTests/)]);
 });

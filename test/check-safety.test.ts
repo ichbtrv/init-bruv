@@ -102,11 +102,11 @@ it("fails for each bug the tests miss or that proves nothing, without changing a
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), content);
   };
-  const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: true, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+  const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: true, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
   apply(repo, plan(readRepoState(repo), answers, { interactive: false, templates }).ops, () => 0);
   const env = { VITEST: "", VITEST_POOL_ID: "", VITEST_WORKER_ID: "", NODE_ENV: "" };
   const runAll = () => run(repo, "sh", [".githooks/run-checks", "--all"], { ...env, GIT_INDEX_FILE: join(repo, ".git/index") });
-  expect(runAll()).toEqual({ status: 0, out: "[check-safety] ok — no bugs in safety-bugs/ yet.\n" });
+  expect(runAll()).toEqual({ status: 0, out: "[check-safety] ok — no bugs in regressions/ yet.\n" });
 
   for (const [path, content] of Object.entries(files)) write(path, content);
   symlinkSync(join(import.meta.dirname, "../node_modules"), join(repo, "node_modules"));
@@ -115,8 +115,8 @@ it("fails for each bug the tests miss or that proves nothing, without changing a
     "caught-in-hook-env": { ...guest, find: "process.env.GIT_INDEX_FILE", replace: "1", filter: "runs outside git's own environment" },
     "caught-read": { ...guest, file: "hook.sh", find: "exit 1", replace: "exit 0", filter: "blocks in the hook" },
   };
-  for (const [id, bug] of Object.entries(caught)) write(`safety-bugs/${id}.json`, JSON.stringify(bug));
-  expect(runAll()).toEqual({ status: 0, out: expect.stringContaining("[check-safety] ok — 3 / 3 safety bugs caught") });
+  for (const [id, bug] of Object.entries(caught)) write(`regressions/${id}.json`, JSON.stringify(bug));
+  expect(runAll()).toEqual({ status: 0, out: expect.stringContaining("[check-safety] ok — 3 / 3 regressions caught") });
 
   const bad = {
     missed: { ...guest, filter: "has a label (weak)" },
@@ -126,10 +126,10 @@ it("fails for each bug the tests miss or that proves nothing, without changing a
     syntax: { ...guest, replace: "(" },
     unread: { ...guest, file: "notes.txt", find: "nothing", replace: "" },
   };
-  for (const [id, bug] of Object.entries(bad)) write(`safety-bugs/${id}.json`, JSON.stringify(bug));
+  for (const [id, bug] of Object.entries(bad)) write(`regressions/${id}.json`, JSON.stringify(bug));
   const { status, out } = run(repo, process.execPath, [".githooks/check-safety.mjs"], env);
   expect(status).toBe(1);
-  expect(out).toContain("[check-safety] FAIL: 3 / 9 safety bugs caught");
+  expect(out).toContain("[check-safety] FAIL: 3 / 9 regressions caught");
   expect(out).toContain("No targeted test fails when this breaks: Guests stay out.\n  Ran: test/guard.test.ts -t \"has a label (weak)\"");
   expect(out.split("\n").filter((line) => /^[\w-]+: (SURVIVED|error)/.test(line)).sort()).toEqual([
     "missed-with-setup: SURVIVED: 1 targeted test still passed",
@@ -140,4 +140,7 @@ it("fails for each bug the tests miss or that proves nothing, without changing a
     "unread: error: the test never loaded the file, so it can't notice a bug in it",
   ]);
   for (const [path, content] of Object.entries(files)) expect(readFileSync(join(repo, path), "utf8")).toBe(content);
+
+  write("safety-bugs/old.json", JSON.stringify(guest));
+  expect(runAll()).toEqual({ status: 1, out: expect.stringContaining("git mv safety-bugs/*.json regressions/") });
 });

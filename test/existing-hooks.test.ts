@@ -13,7 +13,7 @@ import { followChainingHelp, run, tempDir, tempRepo } from "./helpers.ts";
 vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => void vi.unstubAllEnvs());
 
-const answers: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 
 const git = (repo: string, ...args: string[]) => run(repo, "git", args);
 const hooksPath = (repo: string) => git(repo, "config", "core.hooksPath").out.trim();

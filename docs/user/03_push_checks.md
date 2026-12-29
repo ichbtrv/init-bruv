@@ -16,7 +16,7 @@ A push then runs these in order, and stops at the first step that fails:
 
 1. **The protected branches,** as always. If one is in the push, nothing else runs.
 2. **Your commands,** the same `ciCommands` as [in CI](./README.md#ci), each in a shell of its own at the root of the project.
-3. **The checks that don't run at commit:** `orphans`, `samples` and the safety tests, each only if it is turned on. They need Node, and without it the push fails.
+3. **The checks that don't run at commit:** `orphans`, `samples` and the regression tests, each only if it is turned on. They need Node, and without it the push fails.
 
 A push that only deletes branches runs none of this.
 

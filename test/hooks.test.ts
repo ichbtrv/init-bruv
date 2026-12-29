@@ -8,7 +8,7 @@ import { readRepoState } from "../src/infrastructure/filesystem/repo-state.ts";
 import { templates } from "../src/infrastructure/filesystem/templates.ts";
 import { run, tempDir, tempRepo } from "./helpers.ts";
 
-const answers = { name: "demo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers = { name: "demo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 
 function setup(withPackageJson = false) {
   const repo = tempRepo();

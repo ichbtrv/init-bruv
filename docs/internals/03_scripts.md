@@ -14,7 +14,7 @@ Package scripts from `package.json`. There is no Makefile or scripts folder.
 | `pnpm typecheck` | `tsc --noEmit` | Before handing back work |
 | `pnpm test` | `vitest run`; builds `dist/` for the end-to-end test | Before handing back work |
 | `sh .githooks/run-checks --all` | Runs the commit-time checks on every tracked file, as CI does | After changing a check |
-| `node .githooks/check-safety.mjs [--only <id>]` | Checks that the tests catch the bugs in `safety-bugs/` | After changing one of those tests, or the code it protects |
+| `node .githooks/check-safety.mjs [--only <id>]` | Checks that the tests catch the bugs in `regressions/` | After changing one of those tests, or the code it protects |
 | `pnpm eval:setup` | Lets a real agent set up throwaway repos and checks the result. Costs money | After changing the `fill-docs` skill, a docs template or an agent prompt; see its [README](../../evals/setup/README.md) |
 | `node .github/scripts/release.mjs --dry-run` | Shows the next version and its notes | Before starting the release workflow |
 | `pnpm setup:dev` | Turns on the repo's git hooks | Once, after cloning |

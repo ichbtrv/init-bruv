@@ -17,7 +17,7 @@ A personal CLI that gets a repository ready for work with AI coding agents, and 
 - **Optional checks, at commit and in CI:**
   - **Docs:** pages are described, short enough for an agent to read, and free of broken links.
   - **Architecture:** your own rules for what must not import what.
-  - **Safety tests:** proof that your tests catch the bugs that must never ship. These run only in CI or before a push.
+  - **Regression tests:** proof that your tests catch the bugs that must never ship. These run only in CI or before a push.
 
 ## Setting up a project
 

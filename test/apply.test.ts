@@ -23,7 +23,7 @@ describe("apply", () => {
         mkdirSync(join(repo, ".claude"));
         symlinkSync("../.agents/skills", join(repo, ".claude/skills"), "dir");
       }
-      const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: ["pr-shepherd" as const], github: false, fill: undefined };
+      const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: ["pr-shepherd" as const], github: false, fill: undefined };
       apply(repo, plan(readRepoState(repo), answers, { interactive: false, templates }).ops);
       for (const name of ["fill-docs", "pr-shepherd"]) expect(readFileSync(join(repo, ".claude/skills", name, "SKILL.md"), "utf8")).toContain(`name: ${name}`);
     }

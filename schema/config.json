@@ -29,9 +29,9 @@
       "type": "boolean",
       "description": "Enforce the rules in docs/architecture-rules at commit and in CI."
     },
-    "safetyTests": {
+    "regressionTests": {
       "type": "boolean",
-      "description": "Check in CI that the tests catch the bugs listed in safety-bugs/. Needs Vitest."
+      "description": "Check in CI that the tests catch the bugs listed in regressions/. Needs Vitest."
     },
     "pushChecks": {
       "type": "boolean",

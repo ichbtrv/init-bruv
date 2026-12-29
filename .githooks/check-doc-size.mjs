@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Keeps every page under `docs/` small enough for a coding agent to read in one
  * tool call. Agents cut off long output, so the end of a longer page may never

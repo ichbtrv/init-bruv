@@ -12,7 +12,7 @@ import { followChainingHelp, run, tempDir, tempRepo } from "./helpers.ts";
 // Each push runs hooks, and some of them start Node.
 vi.setConfig({ testTimeout: 20_000 });
 
-const answers: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: true, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: true, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 
 const git = (repo: string, ...args: string[]) => run(repo, "git", args);
 const push = (repo: string, ...refs: string[]) => git(repo, "push", "-q", "origin", ...refs);
@@ -139,7 +139,7 @@ describe("push checks", () => {
   });
 
   it("run only the checks that don't run at commit, and need Node", () => {
-    const { repo } = setup({ docsChecks: [...DOCS_CHECKS], architectureChecks: true, safetyTests: true });
+    const { repo } = setup({ docsChecks: [...DOCS_CHECKS], architectureChecks: true, regressionTests: true });
     for (const name of ["check-docs", "check-doc-size", "check-doc-samples", "check-docs-budget", "check-architecture", "check-safety"]) {
       writeFileSync(join(repo, `.githooks/${name}.mjs`), `import { readFileSync } from "node:fs";\nconsole.log("${name}", process.argv[2], readFileSync(0, "utf8").trim());\n`);
     }

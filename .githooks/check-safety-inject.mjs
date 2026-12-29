@@ -1,6 +1,6 @@
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
- * Applies one safety bug to every read of the file it breaks. check-safety.mjs
+ * Applies one regression to every read of the file it breaks. check-safety.mjs
  * loads this with `--import` into Vitest, its workers and any Node process a
  * test starts. That covers code a test imports, because Vitest reads it from
  * disk, and files a test reads itself, such as a script or template.
@@ -44,4 +44,4 @@ function inject(bug) {
   syncBuiltinESMExports();
 }
 
-if (process.env.INIT_BRUV_SAFETY_BUG) inject(JSON.parse(process.env.INIT_BRUV_SAFETY_BUG));
+if (process.env.INIT_BRUV_REGRESSION) inject(JSON.parse(process.env.INIT_BRUV_REGRESSION));

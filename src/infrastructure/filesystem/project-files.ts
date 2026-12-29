@@ -48,4 +48,4 @@ export function markdownDocs(root: string) {
   return out;
 }
 
-export const readSafetyBugs = (root: string) => loadCatalog(root);
+export const readRegressions = (root: string) => loadCatalog(root);

@@ -28,7 +28,7 @@ const state: RepoState = {
   managedDocsChecks: undefined,
   managedDocsMaxBytes: undefined,
   managedArchitectureChecks: undefined,
-  managedSafetyTests: undefined,
+  managedRegressionTests: undefined,
   managedPushChecks: undefined,
   managedPushCommands: undefined,
   scripts: new Map(),
@@ -36,7 +36,7 @@ const state: RepoState = {
   stagedPaths: new Set(),
   unstagedScripts: new Set(),
 };
-const defaults = { name: "repo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: true, fill: undefined };
+const defaults = { name: "repo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: true, fill: undefined };
 const ENTER = "\r";
 const DOWN = "\x1b[B";
 const UP = "\x1b[A";
@@ -68,7 +68,7 @@ describe("setup page", () => {
     expect(frame()).toContain("Press enter to do all of this.");
     expect(onDone).not.toHaveBeenCalled();
     await press(ENTER);
-    expect(onDone).toHaveBeenCalledWith({ name: "demo", description: "A demo.", protected: ["main", "release"], docsChecks: ["size", "links"], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined });
+    expect(onDone).toHaveBeenCalledWith({ name: "demo", description: "A demo.", protected: ["main", "release"], docsChecks: ["size", "links"], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined });
   });
 
   it("names a staged file it would have to change, and doesn't go on", async () => {

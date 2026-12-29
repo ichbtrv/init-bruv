@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Keeps the docs easy for an agent to find its way in. Choose the checks with
  * `docsChecks` in .init-bruv.yaml:

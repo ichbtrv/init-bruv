@@ -8,7 +8,7 @@ export function readManagedChecks(root: string) {
   return {
     managedDocsChecks: bakedDocsChecks(runChecks),
     managedArchitectureChecks: bakedSwitch(runChecks, "ARCHITECTURE_CHECKS"),
-    managedSafetyTests: bakedSwitch(runChecks, "SAFETY_TESTS"),
+    managedRegressionTests: bakedSwitch(runChecks, "SAFETY_TESTS"),
     managedPushChecks: bakedSwitch(prePush, "PUSH_CHECKS"),
     managedPushCommands: bakedPushCommands(prePush),
     // Before v7 the limit was in check-docs.mjs.

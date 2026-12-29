@@ -1,4 +1,4 @@
-export const HOOKS_VERSION = 10;
+export const HOOKS_VERSION = 11;
 export const HOOKS_DIR = ".githooks";
 export const REFS_DIR = ".references";
 export const REFS_README = `${REFS_DIR}/README.md`;
@@ -11,22 +11,22 @@ export const DOC_SIZE_SCRIPT = `${HOOKS_DIR}/check-doc-size.mjs`;
 export const PRE_PUSH = `${HOOKS_DIR}/pre-push`;
 export const DOCS_SCRIPT = `${HOOKS_DIR}/check-docs.mjs`;
 export const ARCHITECTURE_RULES_PATH = "docs/architecture-rules";
-export const SAFETY_README_PATH = "safety-bugs/README.md";
+export const SAFETY_README_PATH = "regressions/README.md";
 export const RELEASE_WORKFLOW_PATH = ".github/workflows/release.yml";
 export const RELEASE_SCRIPT_PATH = ".github/scripts/release.mjs";
-type CheckSettings = Pick<HookSettings, "docsChecks" | "architectureChecks" | "safetyTests">;
+type CheckSettings = Pick<HookSettings, "docsChecks" | "architectureChecks" | "regressionTests">;
 /** Each Node script, and the settings that give it a job. `run-checks` decides which of them to run. */
 const NODE_SCRIPTS: Record<string, (settings: CheckSettings) => boolean> = {
-  "check-lib.mjs": ({ docsChecks, architectureChecks, safetyTests }) => docsChecks.length > 0 || architectureChecks || safetyTests,
+  "check-lib.mjs": ({ docsChecks, architectureChecks, regressionTests }) => docsChecks.length > 0 || architectureChecks || regressionTests,
   "check-docs.mjs": ({ docsChecks }) => docsChecks.some((check) => check === "frontmatter" || check === "links" || check === "orphans"),
   "check-doc-size.mjs": ({ docsChecks }) => docsChecks.includes("size"),
   "check-doc-samples.mjs": ({ docsChecks }) => docsChecks.includes("samples"),
   "check-docs-budget.mjs": ({ docsChecks }) => docsChecks.includes("budget"),
   "check-imports.mjs": ({ docsChecks, architectureChecks }) => docsChecks.includes("samples") || architectureChecks,
   "check-architecture.mjs": ({ architectureChecks }) => architectureChecks,
-  "check-safety.mjs": ({ safetyTests }) => safetyTests,
-  "check-safety-worker.mjs": ({ safetyTests }) => safetyTests,
-  "check-safety-inject.mjs": ({ safetyTests }) => safetyTests,
+  "check-safety.mjs": ({ regressionTests }) => regressionTests,
+  "check-safety-worker.mjs": ({ regressionTests }) => regressionTests,
+  "check-safety-inject.mjs": ({ regressionTests }) => regressionTests,
 };
 /** Every managed file in HOOKS_DIR. */
 export const MANAGED_SCRIPTS = [...HOOK_NAMES, "run-checks", ...CHECKS, ...Object.keys(NODE_SCRIPTS)];
@@ -80,7 +80,7 @@ function toJsRegExp(ere: string) {
   return new RegExp(ere.replaceAll("[:space:]", "\\s"));
 }
 
-export type HookSettings = { protected: string[]; docsChecks: DocsCheck[]; docsMaxBytes: number; architectureChecks: boolean; safetyTests: boolean; pushChecks: boolean; ciCommands: string[] };
+export type HookSettings = { protected: string[]; docsChecks: DocsCheck[]; docsMaxBytes: number; architectureChecks: boolean; regressionTests: boolean; pushChecks: boolean; ciCommands: string[] };
 
 /** Whether a managed script has a job under these settings. One that doesn't isn't written, but stays up to date once it exists. */
 export function isScriptNeeded(path: string, settings: CheckSettings) {
@@ -90,7 +90,7 @@ export function isScriptNeeded(path: string, settings: CheckSettings) {
 const escapeDoubleQuoted = (text: string) => text.replace(/[$`"\\]/g, "\\$&");
 const unescapeDoubleQuoted = (text: string) => text.replace(/\\([$`"\\])/g, "$1");
 
-export function hookVars({ protected: protectedBranches, docsChecks, docsMaxBytes, architectureChecks, safetyTests, pushChecks, ciCommands }: HookSettings) {
+export function hookVars({ protected: protectedBranches, docsChecks, docsMaxBytes, architectureChecks, regressionTests, pushChecks, ciCommands }: HookSettings) {
   return {
     version: String(HOOKS_VERSION),
     protected: escapeDoubleQuoted(protectedBranches.join(" ")),
@@ -102,7 +102,7 @@ export function hookVars({ protected: protectedBranches, docsChecks, docsMaxByte
     docsChecks: DOCS_CHECKS.filter((check) => docsChecks.includes(check)).join(" "),
     docsMaxBytes: String(docsMaxBytes),
     architectureChecks: architectureChecks ? "on" : "",
-    safetyTests: safetyTests ? "on" : "",
+    regressionTests: regressionTests ? "on" : "",
     pushChecks: pushChecks ? "on" : "",
     pushCommands: pushChecks ? ciCommands.map((command) => `run "${escapeDoubleQuoted(command)}"`).join("\n") : "",
     budgetTypes: BUDGET_TYPES.join(" "),
