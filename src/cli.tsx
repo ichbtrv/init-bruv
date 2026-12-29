@@ -186,6 +186,7 @@ async function openApp(start: "menu" | "config" | "setup") {
       dryRun={dryRun}
       colorDepth={process.stdout.getColorDepth()}
       readConfig={() => readConfigSources(root)}
+      saveConfig={saveConfig}
       readRefStatus={(config) => referenceStatuses(root, config)}
       runDoctor={() => runDoctor(root).text}
       runRefs={() => syncReferences(root, { dryRun }).lines.join("\n")}

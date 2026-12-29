@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { render } from "ink-testing-library";
 import { expect, it, vi } from "vitest";
-import { readConfigSources } from "../src/application/setup/config.ts";
+import { readConfigSources, saveConfig } from "../src/application/setup/config.ts";
 import { formatConfigError, loadConfig } from "../src/domain/config/config.ts";
 import { defaultAnswers } from "../src/domain/planning/inputs.ts";
 import { readConfigFiles } from "../src/infrastructure/filesystem/config-files.ts";
@@ -53,6 +53,7 @@ async function open(dryRun = false) {
       dryRun={dryRun}
       colorDepth={1}
       readConfig={() => readConfigSources(root, env)}
+      saveConfig={saveConfig}
       readRefStatus={() => ({ ink: "missing" })}
       runDoctor={() => "✓ fine"}
       runRefs={runRefs}
