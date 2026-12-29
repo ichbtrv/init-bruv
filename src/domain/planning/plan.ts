@@ -182,6 +182,184 @@ export function planSkills(
   return [...shipped, ...outside];
 }
 
+const projectVars = (state: RepoState, answers: Answers, config: Config) => ({
+  name: answers.name,
+  description:
+    answers.description.trim() ||
+    `TODO(maintainer): One or two sentences: what ${answers.name} is, what it's built on, and who it serves.`,
+  protected: answers.protected.map((b) => `\`${b}\``).join(", "),
+  rules: SCRIPT_FILES.filter((f) => state.existing.has(f))
+    .map((f) => `${f} docs/internals/03_scripts.md`)
+    .join("\n"),
+  maxSubject: String(MAX_SUBJECT),
+  commitTypes: COMMIT_TYPES.map((type) => `\`${type}\``).join(", "),
+  architecture: answers.architectureChecks ? ARCHITECTURE_SECTION : "",
+  safety: answers.regressionTests ? SAFETY_SECTION : "",
+  // An active rule would block the commit that adds it in a project that still has the file.
+  glossaryRule: `${state.existing.has("GLOSSARY.md") ? "# " : ""}no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md`,
+  references: referencesSection(config.references),
+});
+
+function projectFileOp(
+  { existing }: Pick<RepoState, "existing">,
+  { path, body }: Templates["human"][number],
+  vars: Record<string, string>,
+) {
+  return fileOp(existing, {
+    path,
+    content: render(body, vars)
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/\n+$/, "\n"),
+  });
+}
+
+function planDocs(
+  state: RepoState,
+  answers: Answers,
+  templates: Templates,
+  vars: Record<string, string>,
+): Operation[] {
+  return [
+    ...templates.human,
+    ...(answers.architectureChecks ? [templates.architectureRules] : []),
+    ...(answers.regressionTests ? [templates.safetyReadme] : []),
+    ...(answers.releases ? templates.release : []),
+  ].map((file) => projectFileOp(state, file, vars));
+}
+
+const chosenGithubFiles = ({ githubFiles }: Answers, templates: Templates) =>
+  templates.githubFiles.filter(({ name }) => githubFiles.includes(name));
+
+const bringsLabels = (state: RepoState, answers: Answers) =>
+  needsLabelsWorkflow(answers.githubFiles, { ciOff: isCiOff(state, answers) });
+
+function planGithubFiles(
+  state: RepoState,
+  answers: Answers,
+  templates: Templates,
+  vars: Record<string, string>,
+): Operation[] {
+  const githubVars = githubFileVars(answers);
+  return [
+    ...chosenGithubFiles(answers, templates).flatMap(({ name, files }) =>
+      state.githubTemplates[name] ? [] : files,
+    ),
+    ...(bringsLabels(state, answers) ? [templates.labels] : []),
+  ].map(({ path, body }) => projectFileOp(state, { path, body: render(body, githubVars) }, vars));
+}
+
+// A second set beside the project's own would show up twice on GitHub, or hide theirs.
+function skipOwnGithubTemplates(
+  state: RepoState,
+  answers: Answers,
+  templates: Templates,
+): Operation[] {
+  return chosenGithubFiles(answers, templates).flatMap(({ name }) => {
+    const path = state.githubTemplates[name];
+    return path ? [skip(path)] : [];
+  });
+}
+
+function planCi(state: RepoState, answers: Answers, templates: Templates): Operation[] {
+  if (!answers.ci) return [];
+  if (!state.ciWorkflow)
+    return [
+      fileOp(state.existing, {
+        path: CI_WORKFLOW_PATH,
+        content: render(templates.ciWorkflow.body, ciVars(state.ci, answers)),
+      }),
+    ];
+  const { path, text } = state.ciWorkflow;
+  if (text.includes(RUN_CHECKS)) return [skip(path)];
+  return [
+    skip(path),
+    {
+      kind: "warn",
+      message: `${path} is your own, so it was left alone. To run the checks in CI too, add this step to it: sh ${RUN_CHECKS} --all`,
+    },
+  ];
+}
+
+function planHookScripts(state: RepoState, answers: Answers, templates: Templates): Operation[] {
+  return templates.hooks
+    .filter(({ path }) => isScriptNeeded(path, answers) || state.existing.has(path))
+    .flatMap(({ path, body }): Operation[] => {
+      const op = fileOp(
+        state.existing,
+        { path, content: render(body, hookVars(answers)), executable: true },
+        state.scripts.get(path),
+      );
+      return op.kind === "skip" && !mayReplace(op.owner)
+        ? [op, { kind: "warn", message: foreignScriptHelp(path) }]
+        : [op];
+    });
+}
+
+function planHooksPath(state: Pick<RepoState, "hooksPath" | "defaultHooks">): Operation[] {
+  const { dir: defaultHooksDir, active: ownHooks } = state.defaultHooks;
+  if (state.hooksPath === undefined && ownHooks.length)
+    return [
+      {
+        kind: "warn",
+        message: [
+          `${defaultHooksDir} has hooks of your own (${ownHooks.join(", ")}). Setting core.hooksPath would turn them off, so it was left unset.`,
+          ...chainingHelp(defaultHooksDir),
+        ].join("\n"),
+      },
+    ];
+  if (state.hooksPath === undefined)
+    return [{ kind: "git-config", owner: REPO_OWNER, key: "core.hooksPath", value: HOOKS_DIR }];
+  if (isOurHooksPath(state.hooksPath)) return [];
+  return [
+    {
+      kind: "warn",
+      message: [
+        `core.hooksPath is already '${state.hooksPath}', so it was left alone.`,
+        ...chainingHelp(state.hooksPath),
+      ].join("\n"),
+    },
+  ];
+}
+
+function planGithubRepo(
+  state: RepoState,
+  answers: Answers,
+  { written, push }: { written: string[]; push: boolean },
+): Operation[] {
+  const ops: Operation[] = [];
+  const createsRepo = answers.github && !state.hasOrigin;
+  if (answers.github && state.hasOrigin)
+    ops.push({
+      kind: "warn",
+      message: "Remote origin already exists, so no GitHub repo was created.",
+    });
+  const repo = githubRepoName(answers.name);
+  if (createsRepo)
+    ops.push({
+      kind: "github-repo",
+      owner: REPO_OWNER,
+      name: repo,
+      description: answers.description.trim(),
+      push,
+    });
+  const labels = ISSUE_TEMPLATE_LABELS;
+  if (
+    !bringsLabels(state, answers) &&
+    written.some((path) => GITHUB_FILE_PATHS["issue-templates"].includes(path))
+  ) {
+    ops.push(
+      createsRepo
+        ? { kind: "github-labels", owner: REPO_OWNER, repo, labels }
+        : {
+            kind: "warn",
+            message: `The issue templates use the labels ${labels.map(({ name }) => name).join(", ")}. This run doesn't create them; its report prints the commands that do.`,
+            labels,
+          },
+    );
+  }
+  return ops;
+}
+
 function commitConflictsOf(
   { headBranch, partialCommitBlockedBy }: Pick<RepoState, "headBranch" | "partialCommitBlockedBy">,
   protectedBranches: string[],
@@ -222,115 +400,22 @@ export function plan(
   else if (unborn && branch !== state.headBranch)
     ops.push({ kind: "git-branch", owner: REPO_OWNER, branch });
 
-  const vars = {
-    name: answers.name,
-    description:
-      answers.description.trim() ||
-      `TODO(maintainer): One or two sentences: what ${answers.name} is, what it's built on, and who it serves.`,
-    protected: answers.protected.map((b) => `\`${b}\``).join(", "),
-    rules: SCRIPT_FILES.filter((f) => state.existing.has(f))
-      .map((f) => `${f} docs/internals/03_scripts.md`)
-      .join("\n"),
-    maxSubject: String(MAX_SUBJECT),
-    commitTypes: COMMIT_TYPES.map((type) => `\`${type}\``).join(", "),
-    architecture: answers.architectureChecks ? ARCHITECTURE_SECTION : "",
-    safety: answers.regressionTests ? SAFETY_SECTION : "",
-    // An active rule would block the commit that adds it in a project that still has the file.
-    glossaryRule: `${state.existing.has("GLOSSARY.md") ? "# " : ""}no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md`,
-    references: referencesSection(config.references),
-  };
-
-  const chosen = templates.githubFiles.filter(({ name }) => answers.githubFiles.includes(name));
-  const bringsLabels = needsLabelsWorkflow(answers.githubFiles, { ciOff: isCiOff(state, answers) });
-  const githubVars = githubFileVars(answers);
-  const github = [
-    ...chosen.flatMap(({ name, files }) => (state.githubTemplates[name] ? [] : files)),
-    ...(bringsLabels ? [templates.labels] : []),
-  ].map(({ path, body }) => ({
-    path,
-    body: render(body, githubVars),
-  }));
-
-  const human = [
-    ...templates.human,
-    ...(answers.architectureChecks ? [templates.architectureRules] : []),
-    ...(answers.regressionTests ? [templates.safetyReadme] : []),
-    ...(answers.releases ? templates.release : []),
-    ...github,
-  ];
-  for (const { path, body } of human) {
-    ops.push(
-      fileOp(state.existing, {
-        path,
-        content: render(body, vars)
-          .replace(/\n{3,}/g, "\n\n")
-          .replace(/\n+$/, "\n"),
-      }),
-    );
-  }
-
-  ops.push(linkOp(state, FILL_DOCS), ...planSkills(state, answers, templates));
-
-  // A second set beside the project's own would show up twice on GitHub, or hide theirs.
-  for (const { name } of chosen) {
-    const path = state.githubTemplates[name];
-    if (path) ops.push(skip(path));
-  }
-
-  if (answers.ci && state.ciWorkflow) {
-    const { path, text } = state.ciWorkflow;
-    ops.push(skip(path));
-    if (!text.includes(RUN_CHECKS))
-      ops.push({
-        kind: "warn",
-        message: `${path} is your own, so it was left alone. To run the checks in CI too, add this step to it: sh ${RUN_CHECKS} --all`,
-      });
-  } else if (answers.ci) {
-    ops.push(
-      fileOp(state.existing, {
-        path: CI_WORKFLOW_PATH,
-        content: render(templates.ciWorkflow.body, ciVars(state.ci, answers)),
-      }),
-    );
-  }
-
-  const unchangedScripts: string[] = [];
-  for (const { path, body } of templates.hooks) {
-    if (!isScriptNeeded(path, answers) && !state.existing.has(path)) continue;
-    const op = fileOp(
-      state.existing,
-      { path, content: render(body, hookVars(answers)), executable: true },
-      state.scripts.get(path),
-    );
-    ops.push(op);
-    if (op.kind !== "skip") continue;
-    if (mayReplace(op.owner)) unchangedScripts.push(path);
-    else ops.push({ kind: "warn", message: foreignScriptHelp(path) });
-  }
-
-  const attributes = templates.hookAttributes;
-  ops.push(fileOp(state.existing, { path: attributes.path, content: attributes.body }));
-
-  const { dir: defaultHooksDir, active: ownHooks } = state.defaultHooks;
-  if (state.hooksPath === undefined && ownHooks.length) {
-    ops.push({
-      kind: "warn",
-      message: [
-        `${defaultHooksDir} has hooks of your own (${ownHooks.join(", ")}). Setting core.hooksPath would turn them off, so it was left unset.`,
-        ...chainingHelp(defaultHooksDir),
-      ].join("\n"),
-    });
-  } else if (state.hooksPath === undefined) {
-    ops.push({ kind: "git-config", owner: REPO_OWNER, key: "core.hooksPath", value: HOOKS_DIR });
-  } else if (!isOurHooksPath(state.hooksPath)) {
-    ops.push({
-      kind: "warn",
-      message: [
-        `core.hooksPath is already '${state.hooksPath}', so it was left alone.`,
-        ...chainingHelp(state.hooksPath),
-      ].join("\n"),
-    });
-  }
+  const vars = projectVars(state, answers, config);
+  const hookScripts = planHookScripts(state, answers, templates);
+  ops.push(
+    ...planDocs(state, answers, templates, vars),
+    ...planGithubFiles(state, answers, templates, vars),
+    linkOp(state, FILL_DOCS),
+    ...planSkills(state, answers, templates),
+    ...skipOwnGithubTemplates(state, answers, templates),
+    ...planCi(state, answers, templates),
+    ...hookScripts,
+    fileOp(state.existing, {
+      path: templates.hookAttributes.path,
+      content: templates.hookAttributes.body,
+    }),
+    ...planHooksPath(state),
+  );
 
   if (state.existing.has("GLOSSARY.md")) {
     ops.push({
@@ -346,6 +431,9 @@ export function plan(
         "Your .gitignore isn't in the first commit, because init never commits files you already had. Commit it yourself.",
     });
   }
+  const unchangedScripts = hookScripts.flatMap((op) =>
+    op.kind === "skip" && mayReplace(op.owner) ? [op.path] : [],
+  );
   const written = ops.flatMap((op) =>
     op.kind === "create" || op.kind === "update" || op.kind === "link" ? [op.path] : [],
   );
@@ -367,7 +455,6 @@ export function plan(
       written.flatMap((path) => refusedLink(path, (parent) => state.links.has(parent)) ?? []),
     ),
   ];
-  const createsRepo = answers.github && !state.hasOrigin;
   const context = answers.context?.trim();
   if (answers.fill)
     ops.push({
@@ -391,35 +478,7 @@ export function plan(
         : setupCommitParagraphs({ message, docsChecks: answers.docsChecks }).join("\n\n"),
     });
   }
-  if (answers.github && state.hasOrigin)
-    ops.push({
-      kind: "warn",
-      message: "Remote origin already exists, so no GitHub repo was created.",
-    });
-  const repo = githubRepoName(answers.name);
-  if (createsRepo)
-    ops.push({
-      kind: "github-repo",
-      owner: REPO_OWNER,
-      name: repo,
-      description: answers.description.trim(),
-      push: commitsFirst,
-    });
-  const labels = ISSUE_TEMPLATE_LABELS;
-  if (
-    !bringsLabels &&
-    written.some((path) => GITHUB_FILE_PATHS["issue-templates"].includes(path))
-  ) {
-    ops.push(
-      createsRepo
-        ? { kind: "github-labels", owner: REPO_OWNER, repo, labels }
-        : {
-            kind: "warn",
-            message: `The issue templates use the labels ${labels.map(({ name }) => name).join(", ")}. This run doesn't create them; its report prints the commands that do.`,
-            labels,
-          },
-    );
-  }
+  ops.push(...planGithubRepo(state, answers, { written, push: commitsFirst }));
   return { ops, stagedConflicts, linkConflicts, commitConflicts };
 }
 
