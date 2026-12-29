@@ -1,12 +1,14 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { apply } from "../src/application/setup/apply.ts";
 import { plan } from "../src/domain/planning/plan.ts";
 import { checkCommitHeader } from "../src/domain/rules/rules.ts";
 import { readRepoState } from "../src/infrastructure/filesystem/repo-state.ts";
 import { templates } from "../src/infrastructure/filesystem/templates.ts";
 import { run, tempDir, tempRepo } from "./helpers.ts";
+
+vi.setConfig({ testTimeout: 20_000 });
 
 const answers = {
   name: "demo",

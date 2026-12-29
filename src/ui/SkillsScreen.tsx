@@ -10,7 +10,7 @@ import { SkillForm } from "./SkillForm.tsx";
 export type SkillActions = {
   list: () => SkillRow[];
   preview: (request: SkillRequest) => SkillPreview | { problem: string };
-  remove: (name: string) => string;
+  remove: (name: string) => { text: string } | { problem: string };
 };
 type Props = { actions: SkillActions; dryRun: boolean; colorDepth: number; onBack: () => void };
 type Mode =
@@ -29,9 +29,10 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
   const row = Math.min(selected, rowCount - 1);
   const skill = skills[row];
 
-  const finish = (action: () => string) => {
+  const finish = (action: () => { text: string } | { problem: string }) => {
     try {
-      setStatus({ text: action() });
+      const result = action();
+      setStatus("problem" in result ? { text: result.problem, bad: true } : result);
     } catch (error) {
       setStatus({ text: error instanceof Error ? error.message : String(error), bad: true });
     }
@@ -91,7 +92,7 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
         lines={mode.preview.lines}
         dryRun={dryRun}
         colorDepth={colorDepth}
-        onDone={() => finish(mode.preview.add)}
+        onDone={() => finish(() => ({ text: mode.preview.add() }))}
         onBack={() => setMode({ kind: "list" })}
       />
     );

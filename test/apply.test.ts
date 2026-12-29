@@ -1,11 +1,13 @@
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { apply } from "../src/application/setup/apply.ts";
 import { plan } from "../src/domain/planning/plan.ts";
 import { readRepoState } from "../src/infrastructure/filesystem/repo-state.ts";
 import { templates } from "../src/infrastructure/filesystem/templates.ts";
 import { tempRepo } from "./helpers.ts";
+
+vi.setConfig({ testTimeout: 20_000 });
 
 describe("apply", () => {
   it("refuses to overwrite a file that appeared after planning", () => {

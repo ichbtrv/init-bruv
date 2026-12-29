@@ -287,7 +287,10 @@ export function sameLayer(a: ConfigLayer, b: ConfigLayer) {
 }
 
 /** Rewrites only the keys that differ, so the developer's comments and layout stay. */
-export function updateConfigText(text: string, next: ConfigLayer) {
+export function updateConfigText(
+  text: string,
+  next: ConfigLayer,
+): { text: string } | { problem: string } {
   const doc = parseDocument(text);
   const current = parseConfig(text, "").layer;
   for (const { key } of [...OPTIONS, ...SETTINGS]) {
@@ -328,8 +331,9 @@ export function updateConfigText(text: string, next: ConfigLayer) {
     .replace(/^\{\}\n?/m, "");
   const check = parseConfig(updated, "");
   if (check.errors.length || !sameLayer(check.layer, next))
-    throw new Error(
-      "The config couldn't be updated safely, so nothing was saved. Edit the file by hand.",
-    );
-  return updated;
+    return {
+      problem:
+        "The config couldn't be updated safely, so nothing was saved. Edit the file by hand.",
+    };
+  return { text: updated };
 }

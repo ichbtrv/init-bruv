@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { render } from "ink-testing-library";
 import { expect, it, vi } from "vitest";
-import { readConfigSources } from "../src/application/setup/config.ts";
+import { readConfigSources, saveConfig } from "../src/application/setup/config.ts";
 import { formatConfigError, loadConfig } from "../src/domain/config/config.ts";
 import { defaultAnswers } from "../src/domain/planning/inputs.ts";
 import { readConfigFiles } from "../src/infrastructure/filesystem/config-files.ts";
@@ -37,7 +37,7 @@ async function open(dryRun = false) {
   };
   const runRefs = vi.fn(() => "added ink");
   const add = vi.fn(() => "Added.");
-  const remove = vi.fn(() => "Removed mine.");
+  const remove = vi.fn(() => ({ text: "Removed mine." }));
   const skillActions = {
     list: () => [
       { name: "test-audit", source: "built in", inProject: false },
@@ -53,6 +53,7 @@ async function open(dryRun = false) {
       dryRun={dryRun}
       colorDepth={1}
       readConfig={() => readConfigSources(root, env)}
+      saveConfig={saveConfig}
       readRefStatus={() => ({ ink: "missing" })}
       runDoctor={() => "✓ fine"}
       runRefs={runRefs}
@@ -120,6 +121,19 @@ it("shows every option at once, and saves edits to the file they were made in", 
   expect(readFileSync(user, "utf8")).toBe("protected: [main, dev]\ngithub: false\n");
   expect(readFileSync(project, "utf8")).toBe("github: true\n");
   expect(frame()).not.toContain("unsaved changes");
+});
+
+it("saves your defaults but not a project file that changed since it was opened", async () => {
+  const { press, frame, user, project } = await open();
+  await press(DOWN, ENTER, DOWN, " ", "\t", " ");
+  writeFileSync(project, "name: theirs\n");
+  await press("s");
+  expect(readFileSync(user, "utf8")).toBe("github: true\n");
+  expect(readFileSync(project, "utf8")).toBe("name: theirs\n");
+  expect(frame()).toContain(".init-bruv.yaml changed");
+  expect(frame()).toContain("○ Your defaults   ● This project*");
+  await press("s");
+  expect(readFileSync(project, "utf8")).toBe("name: theirs\n");
 });
 
 it("adds, saves, syncs and removes references on their own page", async () => {

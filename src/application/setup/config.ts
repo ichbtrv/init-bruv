@@ -51,13 +51,18 @@ export function readConfigSources(
   };
 }
 
-export function saveConfig(source: ConfigSource, next: ConfigLayer) {
-  if (source.errors.length) throw new Error(`${source.file} has errors. Fix them by hand first.`);
+export function saveConfig(
+  source: ConfigSource,
+  next: ConfigLayer,
+): { file: string } | { problem: string } {
+  if (source.errors.length)
+    return { problem: `${source.file} has errors. Fix them by hand first.` };
   if (readConfigText(source.file) !== source.text)
-    throw new Error(`${source.file} changed since it was opened, so nothing was saved.`);
-  writeConfigText(source.file, updateConfigText(source.text ?? "", next), {
-    isNew: source.text === undefined,
-  });
+    return { problem: `${source.file} changed since it was opened, so nothing was saved.` };
+  const updated = updateConfigText(source.text ?? "", next);
+  if ("problem" in updated) return updated;
+  writeConfigText(source.file, updated.text, { isNew: source.text === undefined });
+  return { file: source.file };
 }
 
 export function createUserConfig(root: string, { dryRun }: { dryRun: boolean }) {

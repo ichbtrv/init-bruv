@@ -5,7 +5,7 @@ import { type ConfigSources, effective, type Scope } from "../domain/config/conf
 import type { Config } from "../domain/config/config.ts";
 import type { Answers } from "../domain/planning/plan.ts";
 import type { OutsideSkill, SkillRequest } from "../domain/planning/skills.ts";
-import { useConfigSession } from "./config-session.ts";
+import { type SaveConfig, useConfigSession } from "./config-session.ts";
 import { ConfigScreen, type ConfigView } from "./ConfigScreen.tsx";
 import { Menu, type MenuChoice } from "./Menu.tsx";
 import { ReferencesScreen } from "./ReferencesScreen.tsx";
@@ -30,6 +30,7 @@ type Props = {
   dryRun: boolean;
   colorDepth: number;
   readConfig: () => ConfigSources;
+  saveConfig: SaveConfig;
   readRefStatus: (config: Config) => Record<string, string>;
   runDoctor: () => string;
   runRefs: () => string;
@@ -46,6 +47,7 @@ export function App({
   dryRun,
   colorDepth,
   readConfig,
+  saveConfig,
   readRefStatus,
   runDoctor,
   runRefs,
@@ -55,7 +57,7 @@ export function App({
   onSetup,
 }: Props) {
   const { exit } = useApp();
-  const session = useConfigSession(readConfig, dryRun);
+  const session = useConfigSession(readConfig, saveConfig, dryRun);
   const setupPage = (): Page => {
     const setup = readSetup();
     return "problem" in setup
