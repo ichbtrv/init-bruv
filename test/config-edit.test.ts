@@ -32,7 +32,7 @@ describe("updateConfigText", () => {
       "    git: https://x.dev/c.git",
       "",
     ].join("\n");
-    const updated = edit(text, ({ github: _, ...layer }) => ({
+    const updated = edit(text, ({ github: _github, ...layer }) => ({
       ...layer,
       references: [{ name: "a", git: "https://x.dev/a.git" }, layer.references![2]!, { name: "d", path: "~/d" }],
     }));

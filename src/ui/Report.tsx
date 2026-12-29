@@ -22,6 +22,7 @@ export function Report({ title, busy, colorDepth, load, onBack }: Props) {
       }
     }, 50);
     return () => clearTimeout(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the command runs once per screen, not on every render that passes a new load
   }, []);
   const { columns } = useWindowSize();
   const rows = (lines ?? [busy]).flatMap((line) => wrap(line, columns - 4).map((text) => ({ text, color: color(line) })));

@@ -1,16 +1,13 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { type Config, formatConfigError, loadConfig, mergeConfigs, parseConfig, type Reference } from "../src/domain/config/config.ts";
 import { AGENTS } from "../src/domain/planning/agents.ts";
 import { GITHUB_FILES } from "../src/domain/planning/github-files.ts";
 import { type Answers, githubRepoName, plan as planFor } from "../src/domain/planning/plan.ts";
 import type { RepoState } from "../src/domain/planning/repo-state.ts";
-import { SKILL_SOURCE_KEYS, SKILLS } from "../src/domain/planning/skills.ts";
+import { SKILLS } from "../src/domain/planning/skills.ts";
 import { formatPlan } from "../src/domain/planning/summary.ts";
 import { planRefLines, planRefs, referencesSection, refsReadme, type RefsState } from "../src/domain/references/references.ts";
 import { sameSource } from "../src/domain/references/same-source.ts";
-import { DOCS_CHECKS } from "../src/domain/rules/rules.ts";
 import { templates } from "../src/infrastructure/filesystem/templates.ts";
 
 const state = (overrides: Partial<RepoState> = {}): RepoState => ({

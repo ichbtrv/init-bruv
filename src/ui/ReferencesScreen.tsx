@@ -37,8 +37,9 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
   const { flags, body } = useBodyRows(14);
 
   const merged = mergeConfigs([draft.user, draft.project]);
-  // Each status runs git, so it is only read again when the references or the copies change.
-  const statuses = useMemo(() => readStatus(merged), [JSON.stringify(merged.references), syncs]);
+  const referencesKey = JSON.stringify(merged.references);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- each status runs git, so read it again only when the references or the copies change
+  const statuses = useMemo(() => readStatus(merged), [referencesKey, syncs]);
 
   const rowCount = entries.length + ACTIONS.length;
   const row = Math.min(selected, rowCount - 1);

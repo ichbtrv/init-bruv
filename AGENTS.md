@@ -24,7 +24,7 @@ The hooks in `.githooks/` enforce these, the [docs map](./docs/docs-map) and the
 
 ## Verifying
 
-- Run `pnpm typecheck` and `pnpm test` before handing back. The suite is small; run all of it.
+- Run `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test` before handing back. The suite is small; run all of it.
 - Prove every fix, but keep a new test only when it clears the keep bar in [`02_testing.md`](./docs/internals/02_testing.md).
 - When something fails, find the cause before retrying. Rerun only after you changed something or confirmed the failure was transient.
 - Checks only get stricter. Fix the violation. Never raise a baseline or a limit, or add an ignore, to make a check pass.

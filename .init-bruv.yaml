@@ -2,7 +2,7 @@ docsChecks: [frontmatter, size, links, orphans]
 architectureChecks: true
 regressionTests: true
 ci: true
-ciCommands: [pnpm run typecheck, pnpm run test]
+ciCommands: [pnpm run lint, pnpm run format:check, pnpm run typecheck, pnpm run test]
 releases: true
 githubFiles: [issue-templates, pr-template, pr-title, pr-size, stale-issues]
 skills: [pr-description, pr-simplify, pr-shepherd, test-audit, technical-writing]

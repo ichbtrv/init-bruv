@@ -502,7 +502,7 @@ describe("a step that fails partway", () => {
   });
 
   it("says that the GitHub repo exists when only the push to it failed", async () => {
-    const { git, setUp } = project();
+    const { setUp } = project();
     standIn("gh", 'git -C "$REPO" remote add origin https://github.com/me/demo.git; exit 1');
     const { ok, report } = await setUp({ github: true });
     expect(ok).toBe(false);

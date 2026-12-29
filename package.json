@@ -19,6 +19,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "vitest run",
     "eval:setup": "node evals/setup/run.ts",
     "prepack": "pnpm run build",
@@ -35,6 +38,8 @@
     "@types/node": "^22.20.7",
     "@types/react": "19.3.3",
     "ink-testing-library": "4.0.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

@@ -40,7 +40,10 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
       if (key.upArrow || input === "k") setRow((i) => (i + rowCount - 1) % rowCount);
       else if (key.downArrow || input === "j") setRow((i) => (i + 1) % rowCount);
       else if (key.escape || input === "q") onCancel();
-      else if (!item && (input === " " || key.return)) onAdd ? onAdd(picked()) : setAdding(true);
+      else if (!item && (input === " " || key.return)) {
+        if (onAdd) onAdd(picked());
+        else setAdding(true);
+      }
       else if (input === " " && item) setChecked((old) => new Set(all.map(({ value }) => value).filter((value) => old.has(value) !== (value === item.value))));
       else if (key.return) onDone(picked());
     },
