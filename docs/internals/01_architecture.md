@@ -66,7 +66,7 @@ The CLI applies the plan after Ink exits, and prints it first, because the alter
 | Session ([`session.ts`](../../src/domain/planning/session.ts), [`git/session.ts`](../../src/infrastructure/git/session.ts)) | which changes made while the agent ran are the developer's; recording the files before and after | go by the index, `HEAD` or branch, which the agent can change |
 | References ([`references.ts`](../../src/application/references/references.ts), [`git/references.ts`](../../src/infrastructure/git/references.ts)) | `.references/` | write outside it ([ADR 0002](./adr/0002-own-the-references-folder.md)) |
 | Skills ([`skills.ts`](../../src/application/skills/skills.ts)) | adding, listing and removing skills | run anything from a source ([ADR 0001](./adr/0001-add-skills-from-outside.md)) |
-| Doctor ([`doctor.ts`](../../src/application/doctor/doctor.ts), [`drift.ts`](../../src/application/doctor/drift.ts)) | read-only checks | change the project |
+| Doctor ([`doctor.ts`](../../src/application/doctor/doctor.ts), [`checks.ts`](../../src/application/doctor/checks.ts), [`notes.ts`](../../src/application/doctor/notes.ts), [`drift.ts`](../../src/application/doctor/drift.ts)) | read-only checks | change the project |
 
 - **A new kind of operation needs an executor,** or `pnpm typecheck` fails. The `fill` executor only throws, because just the lifecycle can wait for an agent.
 - **A skill's or reference's URL is shown without its login.** Labels, errors and forms leave it out. Only git and the form field being edited get the full URL.
