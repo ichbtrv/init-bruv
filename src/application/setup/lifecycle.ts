@@ -112,6 +112,8 @@ export function readSetup(
     const messageProblem = commitMessageProblem(flags.commitMessage.trim());
     if (messageProblem) return { problem: `--commit-message: ${messageProblem}` };
   }
+  if (flags.commitBranch && !flags.commit)
+    return { problem: "--commit-branch is for the commit that --commit makes. Add --commit." };
   const state = readRepoState(root, { askGithub });
   const { config, project, problem } = readConfig(root);
   if (problem) return { problem };
@@ -299,7 +301,8 @@ function finalize(
         if (session?.outcome.kind === "failed") blocker ??= `${session.agent} failed`;
         if (
           !blocker &&
-          (currentBranch(root) !== commitOp.branch || headCommit(root) !== commitOp.head)
+          (currentBranch(root) !== (commitOp.newBranchFrom ?? commitOp.branch) ||
+            headCommit(root) !== commitOp.head)
         ) {
           blocker = "the branch or its last commit changed in the meantime";
           failures.push(`Nothing was committed, because ${blocker}.`);
@@ -313,6 +316,7 @@ function finalize(
           apply(root, [{ ...commitOp, ...pending }]);
           committed = {
             branch: commitOp.branch,
+            isNewBranch: commitOp.newBranchFrom !== undefined,
             isFirst: commitOp.isFirst,
             id: git(root, ["rev-parse", "--short", "HEAD"]),
             isChecked: ourHooksCheckCommits(root),
@@ -321,7 +325,11 @@ function finalize(
       }
     } catch {
       blocker ??= "the commit failed";
-      failures.push("The commit failed. The reason is above.");
+      const isOnNewBranch =
+        commitOp.newBranchFrom !== undefined && currentBranch(root) === commitOp.branch;
+      failures.push(
+        `The commit failed. The reason is above.${isOnNewBranch ? ` You are now on the new branch ${commitOp.branch}.` : ""}`,
+      );
     }
   }
 

@@ -31,6 +31,7 @@ export type InputFlags = {
   context?: string;
   commit?: boolean;
   commitMessage?: string;
+  commitBranch?: boolean;
 };
 
 export function defaultAnswers(
@@ -95,12 +96,15 @@ export function defaultAnswers(
     fill: flags.fill ?? config.fill,
     ...(flags.context !== undefined && { context: flags.context.trim() }),
     ...(flags.commit && {
-      commit: { message: flags.commitMessage?.trim() ?? INIT_COMMIT_MESSAGE },
+      commit: {
+        message: flags.commitMessage?.trim() ?? INIT_COMMIT_MESSAGE,
+        ...(flags.commitBranch && { newBranch: true }),
+      },
     }),
   };
 }
 
-export type AnswerKey = Exclude<keyof Answers, "docsMaxBytes" | "commit">;
+export type AnswerKey = Exclude<keyof Answers, "docsMaxBytes">;
 export type AnswerSource = "a flag" | "the current hooks" | "config" | DescriptionSource;
 
 /** Where each answer that isn't a plain default came from, in the order `defaultAnswers` looks. */
@@ -155,5 +159,6 @@ export function answerSources(
     else if (key === "description" && state.description) sources[key] = state.description.source;
   }
   if (flags.context !== undefined) sources.context = "a flag";
+  if (flags.commit !== undefined) sources.commit = "a flag";
   return sources;
 }

@@ -31,7 +31,12 @@ function describe(op: Exclude<Operation, { kind: "warn" }>) {
     case "fill":
       return { ...as(op.agent), hasContext: op.context !== undefined };
     case "git-commit":
-      return { ...as(op.branch), message: op.message, paths: op.paths };
+      return {
+        ...as(op.branch),
+        ...(op.newBranchFrom !== undefined && { newBranchFrom: op.newBranchFrom }),
+        message: op.message,
+        paths: op.paths,
+      };
     case "github-repo":
       return { ...as(op.name), description: op.description, push: op.push };
     case "github-labels":

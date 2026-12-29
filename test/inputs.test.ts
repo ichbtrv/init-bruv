@@ -18,6 +18,7 @@ const state: RepoState = {
   hasCommits: true,
   headBranch: "main",
   headCommit: undefined,
+  branches: [],
   partialCommitBlockedBy: undefined,
   existing: new Set(),
   linksAllSkills: false,

@@ -53,6 +53,7 @@ export const COMMIT_TYPES = [
   "revert",
 ];
 export const MAX_SUBJECT = 72;
+export const SETUP_BRANCH = "chore/init-bruv";
 export const INIT_COMMIT_MESSAGE = "chore: initialize agent docs and git rules";
 const INIT_DOCS_SKIP = "Docs-Skip: first setup creates the project docs";
 

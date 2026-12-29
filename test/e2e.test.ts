@@ -277,7 +277,7 @@ describe("init-bruv", () => {
     expect(cli(repo, "doctor").status).toBe(0);
   });
 
-  it("--commit makes one commit that passes its own hooks, once, and stops on main", () => {
+  it("--commit makes one commit that passes its own hooks, once, and stops on main without --commit-branch", () => {
     const repo = tempRepo();
     const git = (...args: string[]) => run(repo, "git", args).out.trim();
     writeFileSync(join(repo, "README.md"), "# x\n");
@@ -311,6 +311,20 @@ describe("init-bruv", () => {
       out: expect.stringContaining("committed nothing, because nothing changed"),
     });
     expect(git("rev-list", "--count", "HEAD")).toBe("2");
+
+    git("switch", "-q", "main");
+    const planned = JSON.parse(cli(repo, ...flags, "--commit-branch", "--json").out);
+    expect(planned.operations).toContainEqual(
+      expect.objectContaining({
+        kind: "git-commit",
+        target: "chore/init-bruv",
+        newBranchFrom: "main",
+      }),
+    );
+    expect(cli(repo, ...flags, "--commit-branch").status).toBe(0);
+    expect(git("log", "--format=%s %D")).toBe(
+      "chore: initialize project HEAD -> chore/init-bruv\nchore: start main",
+    );
   });
 
   it.each([

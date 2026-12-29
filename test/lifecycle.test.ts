@@ -133,10 +133,13 @@ it("names an invalid protected branch and where it was set, before planning", ()
   });
 });
 
-it("checks --commit-message against the commit rules, and takes it only with --commit", () => {
+it("checks --commit-message against the commit rules, and takes it and --commit-branch only with --commit", () => {
   const { repo } = project();
-  const read = (flags: { commit?: boolean; commitMessage?: string }) =>
+  const read = (flags: { commit?: boolean; commitMessage?: string; commitBranch?: boolean }) =>
     readSetup(repo, flags, { interactive: false });
+  expect(read({ commitBranch: true })).toEqual({
+    problem: expect.stringContaining("Add --commit"),
+  });
   expect(read({ commitMessage: "chore: x" })).toEqual({
     problem: expect.stringContaining("Add --commit"),
   });
@@ -604,6 +607,109 @@ describe("--commit in a repo with history", () => {
     expect(out).toContain(reason);
     expect(out).toContain("Nothing was written.");
     expect(state()).toEqual(before);
+  });
+});
+
+describe("--commit-branch on a protected branch", () => {
+  const COMMIT = { message: "chore: set up", newBranch: true };
+  const BRANCH = "chore/init-bruv";
+  function onMain() {
+    const found = project({ history: true });
+    return { ...found, start: found.git("rev-parse", "main") };
+  }
+
+  it.each(MODES)(
+    "commits on a new branch from the commit the plan saw, and leaves the rest as it was ($mode)",
+    async ({ interactive }) => {
+      const { git, write, setUp, start, committed } = onMain();
+      write("mine.txt", "staged\n");
+      git("add", "mine.txt");
+      write("src/b.js", "edited\n");
+      const before = git("status", "--porcelain");
+      standIn("claude", `[ "$(git branch --show-current)" = main ] || exit 7; ${ADD_DOC}`);
+      const { ok, report, suggested } = await setUp({
+        interactive,
+        fill: "claude",
+        commit: COMMIT,
+      });
+      expect(report).not.toContain("Failed:");
+      expect(ok).toBe(true);
+      expect(report).toContain(`on the new branch ${BRANCH} as `);
+      expect(git("branch", "--show-current")).toBe(`${BRANCH}\n`);
+      expect(git("rev-parse", "main", "HEAD^")).toBe(start + start);
+      expect(committed()).toEqual(expect.arrayContaining([NEW_DOC, "AGENTS.md"]));
+      expect(git("status", "--porcelain")).toBe(before);
+      expect(suggested).toEqual([]);
+    },
+  );
+
+  it("writes nothing when the branch already exists, also as a packed ref", async () => {
+    const { git, setUp } = onMain();
+    git("branch", BRANCH);
+    git("pack-refs", "--all");
+    const state = () => [
+      git("symbolic-ref", "HEAD"),
+      git("for-each-ref"),
+      git("status", "--porcelain"),
+      git("config", "--local", "--list"),
+    ];
+    const before = state();
+    const { ok, out } = await setUp({ commit: COMMIT });
+    expect(ok).toBe(false);
+    expect(out).toContain(`${BRANCH} already exists`);
+    expect(out).toContain("Nothing was written.");
+    expect(state()).toEqual(before);
+  });
+
+  it.each([
+    [
+      "commits past the hooks",
+      "git -c core.hooksPath=/dev/null commit -q --allow-empty -m 'docs: fill'",
+    ],
+    ["switches branches", "git switch -qc docs/fill"],
+  ])("creates no branch when the agent %s, and shows how to finish", async (_, script) => {
+    const { git, setUp } = onMain();
+    standIn("claude", `${ADD_DOC}; ${script}`);
+    const { ok, report, runSuggested } = await setUp({ fill: "claude", commit: COMMIT });
+    expect(ok).toBe(false);
+    expect(report).toContain("the branch or its last commit changed in the meantime");
+    expect(git("branch", "--list", BRANCH)).toBe("");
+    expect(git("log", "--all", "--format=%s")).not.toContain(COMMIT.message);
+    expect(runSuggested().status).toBe(0);
+    expect(git("status", "--porcelain")).toBe("");
+    expect(git("branch", "--show-current")).not.toBe("main\n");
+  });
+
+  it("leaves a branch of that name alone when the agent made it", async () => {
+    const { git, setUp, start } = onMain();
+    standIn(
+      "claude",
+      `${ADD_DOC}; git branch ${BRANCH} "$(git commit-tree -p HEAD -m 'feat: mine' 'HEAD^{tree}')"`,
+    );
+    const { ok, report } = await setUp({ fill: "claude", commit: COMMIT });
+    expect(ok).toBe(false);
+    expect(report).toContain("Failed:\n  The commit failed.");
+    expect(git("log", "-1", "--format=%s", BRANCH)).toBe("feat: mine\n");
+    expect(git("branch", "--show-current")).toBe("main\n");
+    expect(git("rev-parse", "main")).toBe(start);
+  });
+
+  it("stays on the new branch when a hook rejects the commit, and prints a command that only commits", async () => {
+    const { git, setUp, start } = onMain();
+    const hooks = tempDir();
+    writeFileSync(join(hooks, "pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    git("config", "core.hooksPath", hooks);
+    const { ok, report, suggested, runSuggested } = await setUp({ commit: COMMIT });
+    expect(ok).toBe(false);
+    expect(report).toContain(`You are now on the new branch ${BRANCH}.`);
+    expect(git("branch", "--show-current")).toBe(`${BRANCH}\n`);
+    expect(git("rev-parse", "HEAD", "main")).toBe(start + start);
+    expect(git("diff", "--cached", "--name-only")).toBe("");
+
+    writeFileSync(join(hooks, "pre-commit"), "#!/bin/sh\n");
+    expect(suggested).toEqual([expect.stringMatching(/^git add -- /)]);
+    expect(runSuggested().status).toBe(0);
+    expect(git("log", "-1", "--format=%s %D").trim()).toBe(`${COMMIT.message} HEAD -> ${BRANCH}`);
   });
 });
 

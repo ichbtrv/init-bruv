@@ -13,7 +13,7 @@ Find the symptom, then the way out. Traps for people who change the CLI are [at 
 ### Nothing was written
 
 - **"Init needs to change files that have staged changes":** no commit could keep your changes and `init`'s apart, so it stopped. Commit or unstage the files it names, then run it again.
-- **"--commit can't commit here":** the branch is protected, `HEAD` is detached, or a merge or cherry-pick is in progress. Do what the message says, then run it again.
+- **"The setup can't be committed here":** the branch is protected, `HEAD` is detached, a merge or cherry-pick is in progress, or the new branch `chore/init-bruv` already exists or clashes with one of yours. Do what the message says, then run it again.
 - **"The project changed after this plan was made":** something that decides the plan changed while you reviewed it, such as a first commit, a new file or `core.hooksPath`. Run `init` again and review the new plan.
 - **An unknown flag:** always an error. When flags were ignored, `--yes --dryrun` wrote and committed files the developer only meant to preview.
 - **git couldn't list the staged files:** `init` fails instead of assuming there are none. Run `git status` and fix what it reports.
@@ -37,7 +37,7 @@ Fix the cause and commit with the command in the report. A second run is safe, b
 | You pressed Ctrl-C | stops before the commit and the GitHub repo, and keeps every file | use the command in the report |
 | The agent committed | makes no second commit and no GitHub repo | review its commits, which the report lists |
 
-With `--commit` in a repo with history, only a session that ends well is committed. If the agent fails, is interrupted, commits or switches branches, `init` commits nothing, exits `1` and prints the command.
+With `--commit` in a repo with history, only a session that ends well is committed. If the agent fails, is interrupted, commits or switches branches, `init` creates no branch, commits nothing, exits `1` and prints the command.
 
 ### What the agent changed is wrong or incomplete
 
@@ -61,7 +61,7 @@ With `--commit` in a repo with history, only a session that ends well is committ
 
 ### The commit or the GitHub repo failed
 
-- **The commit failed:** git's reason is above the report. The files are kept and no GitHub repo is created. Fix the cause and use the suggested command. After `--commit`, the files are unstaged again. Don't run `init --commit` a second time instead: it sees the files of the first run as yours and leaves them out.
+- **The commit failed:** git's reason is above the report. The files are kept and no GitHub repo is created. Fix the cause and use the suggested command. After `--commit`, the files are unstaged again, and a branch it created stays. Don't run `init --commit` a second time instead: it sees the files of the first run as yours and leaves them out.
 - **`gh` failed:** the files and the init commit are in place. Fix what `gh` reports, then create the repo with `gh repo create`, or run `init-bruv --github` again. That run doesn't push. Nor does it create the issue templates' labels, because the templates exist by then: use the commands from the first report.
 - **A label couldn't be created:** the files, the commit and the repo stay. Fix what `gh` reports, then run the commands in the report. If one says that its label exists, go on with the others.
 - **The first push failed on a command:** with push checks on it runs them too, so the project's dependencies have to be installed. The GitHub repo and the commit stay. Install them, then `git push`.

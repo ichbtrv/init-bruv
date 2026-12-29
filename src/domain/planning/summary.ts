@@ -1,5 +1,11 @@
 import { ownerColumn, type Ownership } from "../rules/ownership.ts";
-import { commitCommand, type SetupCommit, shellPaths, shellQuote } from "../rules/rules.ts";
+import {
+  commitCommand,
+  SETUP_BRANCH,
+  type SetupCommit,
+  shellPaths,
+  shellQuote,
+} from "../rules/rules.ts";
 import { type Label, labelCommand } from "./github-files.ts";
 import type { Operation, Plan } from "./plan.ts";
 import type { SessionChanges } from "./session.ts";
@@ -28,8 +34,9 @@ export function planProblem(plan: Plan) {
 function commitProblem({ commitConflicts }: Plan) {
   if (!commitConflicts.length) return undefined;
   return [
-    "--commit can't commit here, so init can't go on:",
+    "The setup can't be committed here, so init can't go on:",
     ...commitConflicts.map((reason) => `  ${reason}`),
+    'Or leave the commit to yourself: turn off "Commit the setup" on the setup page, or leave out --commit.',
   ].join("\n");
 }
 
@@ -63,7 +70,7 @@ function describe(op: Operation): Pick<PlanLine, "tag" | "text"> {
     case "git-commit":
       return {
         tag: "git",
-        text: `commit ${op.paths.length ? `${op.paths.length} file(s)` : "what the agent changes"} on ${op.branch}${op.isFirst ? " as its first commit" : ""}: "${op.message.split("\n")[0]}"`,
+        text: `commit ${op.paths.length ? `${op.paths.length} file(s)` : "what the agent changes"} on ${op.newBranchFrom === undefined ? "" : "the new branch "}${op.branch}${op.isFirst ? " as its first commit" : ""}: "${op.message.split("\n")[0]}"`,
       };
     case "fill":
       return {
@@ -115,7 +122,13 @@ export type SetupReport = {
   skipped: { path: string; reason: string }[];
   session: ({ agent: string } & SessionChanges) | undefined;
   committed:
-    | { branch: string; isFirst: boolean; id: string | undefined; isChecked: boolean }
+    | {
+        branch: string;
+        isNewBranch: boolean;
+        isFirst: boolean;
+        id: string | undefined;
+        isChecked: boolean;
+      }
     | undefined;
   blocker: string | undefined;
   githubRepo: { name: string; pushed: boolean } | undefined;
@@ -165,7 +178,9 @@ export function formatReport({
       ...(written.length ? ["them"] : []),
       ...(session?.byAgent.length ? ["the filled docs"] : []),
     ].join(" with ");
-    lines.push(`Committed ${what} on ${committed.branch} as ${committed.id}.`);
+    lines.push(
+      `Committed ${what} on ${committed.isNewBranch ? "the new branch " : ""}${committed.branch} as ${committed.id}.`,
+    );
     if (!committed.isChecked)
       lines.push(
         "The init-bruv hooks didn't check this commit, because git doesn't run them here. To see how to run them: init-bruv doctor",
@@ -184,7 +199,7 @@ export function formatReport({
       "",
       "To commit them:",
     );
-    if (uncommitted.needsBranch) lines.push("", "  git switch -c chore/init-bruv");
+    if (uncommitted.needsBranch) lines.push("", `  git switch -c ${SETUP_BRANCH}`);
     lines.push("", `  ${commitCommand(uncommitted)}`);
   }
   if (session) {

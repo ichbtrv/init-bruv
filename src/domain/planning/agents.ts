@@ -1,6 +1,6 @@
 export const AGENTS = ["claude", "codex"] as const;
 export type Agent = (typeof AGENTS)[number];
-export type AgentCommit = { branch: string; isFirst: boolean };
+export type AgentCommit = { branch: string; newBranchFrom?: string; isFirst: boolean };
 export type AgentSession = {
   agent: Agent;
   interactive: boolean;
@@ -31,8 +31,12 @@ export function agentCommand({ agent, interactive, context, commit }: AgentSessi
     : ["codex", "exec", "--sandbox", "workspace-write", headless];
 }
 
-export const commitStep = ({ branch, isFirst }: AgentCommit) =>
-  isFirst ? `makes the first commit on ${branch}` : `commits the setup on ${branch}`;
+export const commitStep = ({ branch, newBranchFrom, isFirst }: AgentCommit) =>
+  isFirst
+    ? `makes the first commit on ${branch}`
+    : newBranchFrom === undefined
+      ? `commits the setup on ${branch}`
+      : `creates the branch ${branch} and commits the setup on it`;
 
 function interactiveNote(commit: AgentCommit | undefined) {
   const next = commit

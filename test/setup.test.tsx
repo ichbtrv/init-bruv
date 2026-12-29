@@ -12,9 +12,10 @@ const state: RepoState = {
   hooksPath: undefined,
   defaultHooks: { dir: ".git/hooks", active: [] },
   hasOrigin: false,
-  hasCommits: true,
+  hasCommits: false,
   headBranch: "main",
   headCommit: undefined,
+  branches: [],
   partialCommitBlockedBy: undefined,
   existing: new Set(["AGENTS.md"]),
   linksAllSkills: false,
@@ -358,6 +359,57 @@ describe("setup page", () => {
       expect(frame()).toContain(text);
     await press(ENTER, ENTER);
     expect(onDone).toHaveBeenCalledWith({ ...answers, context: "Only finance uses it." });
+  });
+
+  describe("the commit option in a repo with history", () => {
+    const withHistory = { ...state, hasCommits: true, branches: ["main"] };
+
+    it("is hidden in a new repo, and off by default", async () => {
+      expect((await open()).frame()).not.toContain("Commit the setup");
+      const { press, frame, onDone } = await open({ state: withHistory });
+      expect(frame()).toMatch(/Commit the setup +○ yes, on the new branch chore\/init-bruv   ● no/);
+      await press(UP, ENTER);
+      expect(frame()).not.toMatch(/commit \d+ file/);
+      await press(ENTER);
+      expect(onDone).toHaveBeenCalledWith(defaults);
+    });
+
+    it.each([
+      ["main", "the new branch chore/init-bruv"],
+      ["feat/x", "feat/x"],
+    ])("commits from %s on %s, which the plan shows first", async (headBranch, target) => {
+      const { press, frame, onDone } = await open({
+        state: { ...withHistory, headBranch },
+        agents: ["claude"],
+        answers: { ...defaults, fill: "claude", ci: true },
+      });
+      await press(UP, UP, UP, UP, " ");
+      expect(frame()).toContain(`● yes, on ${target}   ○ no`);
+      expect(frame().split("\n").length).toBeLessThanOrEqual(24);
+      expect(frame()).toContain("esc back");
+      await press(DOWN, DOWN, DOWN, ENTER);
+      for (let i = 0; i < 40 && !frame().includes("commit "); i++) await press(DOWN);
+      expect(frame()).toMatch(new RegExp(`commit \\d+ file\\(s\\) on ${target}:`));
+      await press(ENTER);
+      expect(onDone).toHaveBeenCalledWith(
+        expect.objectContaining({
+          commit: { message: "chore: initialize agent docs and git rules", newBranch: true },
+        }),
+      );
+    });
+
+    it("says that the new branch already exists, and goes on once the option is off", async () => {
+      const { press, frame, onDone } = await open({
+        state: { ...withHistory, branches: ["main", "chore/init-bruv"] },
+      });
+      await press(UP, UP, " ", DOWN, ENTER);
+      expect(frame()).toContain("The branch chore/init-bruv already exists");
+      expect(frame()).toContain('turn off "Commit the setup"');
+      await press(ENTER);
+      expect(onDone).not.toHaveBeenCalled();
+      await press("n", UP, " ", DOWN, ENTER, ENTER);
+      expect(onDone).toHaveBeenCalledWith(defaults);
+    });
   });
 
   it("asks before dropping changed answers", async () => {
