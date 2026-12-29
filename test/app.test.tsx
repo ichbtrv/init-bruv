@@ -44,7 +44,6 @@ async function open(dryRun = false) {
       await tick();
     }
   };
-  await press(" ");
   return { root, onSetup, runRefs, add, remove, press, frame: () => app.lastFrame() ?? "", user: join(root, "init-bruv/config.yaml"), project: join(root, ".init-bruv.yaml") };
 }
 

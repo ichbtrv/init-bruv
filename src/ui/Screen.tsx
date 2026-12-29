@@ -1,6 +1,6 @@
 import { Box, Text, useWindowSize } from "ink";
 import type { ReactNode } from "react";
-import { flagLines } from "./splash-art.ts";
+import { flagLines } from "./banner-art.ts";
 
 const FLAG_ROWS = 4;
 
