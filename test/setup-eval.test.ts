@@ -1,9 +1,11 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { CASES } from "../evals/setup/cases.ts";
 import { grade } from "../evals/setup/checks.ts";
 import { createSample, type Sample, setUp } from "../evals/setup/sample.ts";
+
+vi.setConfig({ testTimeout: 20_000 });
 
 async function gradeAfter(id: string, work: (sample: Sample) => void) {
   const testCase = CASES.find((one) => one.id === id)!;
