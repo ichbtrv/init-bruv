@@ -10,12 +10,9 @@ import { wrap } from "../domain/planning/wrap.ts";
 import { parseBranches } from "../domain/rules/branches.ts";
 import { ownerColumn } from "../domain/rules/ownership.ts";
 import { RELEASE_WORKFLOW_PATH } from "../domain/rules/rules.ts";
-import { CiCommandsPicker } from "./CiCommandsPicker.tsx";
 import type { Status } from "./config-session.ts";
-import { DocsChecksPicker } from "./DocsChecksPicker.tsx";
-import { GithubFilesPicker } from "./GithubFilesPicker.tsx";
+import { isList, ListPicker } from "./ListPicker.tsx";
 import { Screen, useBodyRows } from "./Screen.tsx";
-import { SkillsPicker } from "./SkillsPicker.tsx";
 import { TextInput } from "./TextInput.tsx";
 
 type Props = {
@@ -28,7 +25,6 @@ type Props = {
 };
 
 type Field = { key: AnswerKey; label: string; help: string };
-type ListKey = "docsChecks" | "ciCommands" | "githubFiles" | "skills";
 type TextKey = "name" | "description" | "protected" | "context";
 
 const FIELDS: readonly Field[] = [
@@ -232,57 +228,37 @@ export function SetupScreen({ setup, dryRun, colorDepth, loadSkill, onDone, onBa
     );
   }
 
-  if (mode === "pick") {
-    const pick = <K extends ListKey>(key: K) => ({
-      colorDepth,
-      onCancel: () => setMode("form"),
-      onDone: (picked: Answers[K]) => {
-        change(key, () => setAnswers((a) => ({ ...a, [key]: picked })));
-        setMode("form");
-        setSelected((i) => i + 1);
-      },
-    });
-    if (field?.key === "docsChecks")
-      return <DocsChecksPicker initial={answers.docsChecks} {...pick("docsChecks")} />;
-    if (field?.key === "ciCommands")
-      return (
-        <CiCommandsPicker
-          suggested={state.ci.suggested}
-          initial={answers.ciCommands}
-          {...pick("ciCommands")}
-        />
-      );
-    if (field?.key === "skills") {
-      const { outsideSkills = [] } = answers;
-      const addSkill = (request: SkillRequest) => {
-        const skill = loadSkill(request);
-        if ("problem" in skill) return skill;
-        if ([...SKILLS, ...outsideSkills.map(({ name }) => name)].includes(skill.name))
-          return { problem: `${skill.name} is already in the list.` };
-        setAnswers((a) => ({ ...a, outsideSkills: [...outsideSkills, skill] }));
-        return skill;
-      };
-      const outside = outsideSkills.map((skill) => ({
-        name: skill.name,
-        help: "problem" in skill ? `can't be read: ${skill.problem}` : `from ${skill.source}`,
-      }));
-      return (
-        <SkillsPicker
-          outside={outside}
-          initial={answers.skills}
-          onAdd={addSkill}
-          {...pick("skills")}
-        />
-      );
-    }
+  if (mode === "pick" && field && isList(field.key)) {
+    const { outsideSkills = [] } = answers;
+    const addSkill = (request: SkillRequest) => {
+      const skill = loadSkill(request);
+      if ("problem" in skill) return skill;
+      if ([...SKILLS, ...outsideSkills.map(({ name }) => name)].includes(skill.name))
+        return { problem: `${skill.name} is already in the list.` };
+      setAnswers((a) => ({ ...a, outsideSkills: [...outsideSkills, skill] }));
+      return skill;
+    };
     const isAnswered = touched.has("githubFiles") || sources.githubFiles !== undefined;
     const offered = isCiOff(state, answers)
       ? GITHUB_FILES.filter((file) => !addsWorkflow(file))
-      : GITHUB_FILES;
+      : [...GITHUB_FILES];
     return (
-      <GithubFilesPicker
-        initial={isAnswered ? answers.githubFiles : offered}
-        {...pick("githubFiles")}
+      <ListPicker
+        list={field.key}
+        initial={isAnswered ? answers : { ...answers, githubFiles: offered }}
+        suggestedCommands={state.ci.suggested}
+        outsideSkills={outsideSkills.map((skill) => ({
+          name: skill.name,
+          help: "problem" in skill ? `can't be read: ${skill.problem}` : `from ${skill.source}`,
+        }))}
+        colorDepth={colorDepth}
+        onAddSkill={addSkill}
+        onDone={(key, picked) => {
+          change(key, () => setAnswers((a) => ({ ...a, [key]: picked })));
+          setMode("form");
+          setSelected((i) => i + 1);
+        }}
+        onCancel={() => setMode("form")}
       />
     );
   }
@@ -421,8 +397,6 @@ function Review({ lines, counts, blocked, dryRun, colorDepth, onDone, onBack }: 
 
 const isText = (key: AnswerKey): key is TextKey =>
   key === "name" || key === "description" || key === "protected" || key === "context";
-const isList = (key: AnswerKey): key is ListKey =>
-  key === "docsChecks" || key === "ciCommands" || key === "githubFiles" || key === "skills";
 const textOf = (key: TextKey, answers: Answers) =>
   key === "protected" ? answers[key].join(", ") : (answers[key] ?? "");
 

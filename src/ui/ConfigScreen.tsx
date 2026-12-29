@@ -22,13 +22,10 @@ import {
   skillSources,
   sourceLabel,
 } from "../domain/planning/skills.ts";
-import { CiCommandsPicker } from "./CiCommandsPicker.tsx";
 import { type ConfigSession, SCOPE_LABELS, SCOPES, type Status } from "./config-session.ts";
-import { DocsChecksPicker } from "./DocsChecksPicker.tsx";
-import { GithubFilesPicker } from "./GithubFilesPicker.tsx";
+import { isList, type ListKey, ListPicker } from "./ListPicker.tsx";
 import { SavePrompt } from "./SavePrompt.tsx";
 import { Screen, useBodyRows, visible } from "./Screen.tsx";
-import { SkillsPicker } from "./SkillsPicker.tsx";
 import { TextInput } from "./TextInput.tsx";
 
 export type ConfigView = { scope: Scope; row: number };
@@ -41,7 +38,6 @@ type Props = {
   onReferences: (name: string | undefined) => void;
   onBack: () => void;
 };
-type ListKey = "docsChecks" | "ciCommands" | "githubFiles" | "skills";
 type Mode =
   | { kind: "list" }
   | { kind: "text"; key: OptionKey }
@@ -88,60 +84,44 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
       if (input === "x") update(setOption(layer, option.key, undefined));
       else if (option.choices)
         update(setOption(layer, option.key, nextChoice(option.choices, layer[option.key])));
-      else if (option.key === "skills") {
+      else if (isList(option.key)) {
         setNewSkills([]);
         setMode({ kind: "pick", key: option.key });
-      } else if (
-        option.key === "docsChecks" ||
-        option.key === "ciCommands" ||
-        option.key === "githubFiles"
-      )
-        setMode({ kind: "pick", key: option.key });
-      else setMode({ kind: "text", key: option.key });
+      } else setMode({ kind: "text", key: option.key });
     },
     { isActive: mode.kind === "list" },
   );
 
   if (mode.kind === "pick") {
-    const { key } = mode;
-    const props = {
-      colorDepth,
-      onCancel: () => setMode({ kind: "list" }),
-      onDone: (picked: ConfigLayer[ListKey]) => {
-        update(setOption(layer, key, picked));
-        setMode({ kind: "list" });
-      },
+    const known = [...skillSources(layer.skills), ...newSkills];
+    const addSkill = (request: SkillRequest) => {
+      const parsed = parseSkillRequest(request);
+      if ("problem" in parsed) return parsed;
+      const { skill } = parsed;
+      if ([...SKILLS, ...known.map(skillName)].includes(skill.name))
+        return { problem: `${skill.name} is already in the list.` };
+      setNewSkills([...newSkills, skill]);
+      return skill;
     };
-    if (key === "docsChecks")
-      return <DocsChecksPicker initial={layer.docsChecks ?? []} {...props} />;
-    if (key === "ciCommands")
-      return <CiCommandsPicker suggested={[]} initial={layer.ciCommands ?? []} {...props} />;
-    if (key === "skills") {
-      const known = [...skillSources(layer.skills), ...newSkills];
-      const addSkill = (request: SkillRequest) => {
-        const parsed = parseSkillRequest(request);
-        if ("problem" in parsed) return parsed;
-        const { skill } = parsed;
-        if ([...SKILLS, ...known.map(skillName)].includes(skill.name))
-          return { problem: `${skill.name} is already in the list.` };
-        setNewSkills([...newSkills, skill]);
-        return skill;
-      };
-      const outside = known.map((skill) => ({
-        name: skill.name,
-        help: `from ${sourceLabel(skill)}`,
-      }));
-      return (
-        <SkillsPicker
-          {...props}
-          outside={outside}
-          initial={(layer.skills ?? []).map(skillName)}
-          onAdd={addSkill}
-          onDone={(names) => props.onDone(namedSkills(names, known))}
-        />
-      );
-    }
-    return <GithubFilesPicker initial={layer.githubFiles ?? []} {...props} />;
+    const { docsChecks = [], ciCommands = [], githubFiles = [], skills = [] } = layer;
+    return (
+      <ListPicker
+        list={mode.key}
+        initial={{ docsChecks, ciCommands, githubFiles, skills: skills.map(skillName) }}
+        suggestedCommands={[]}
+        outsideSkills={known.map((skill) => ({
+          name: skill.name,
+          help: `from ${sourceLabel(skill)}`,
+        }))}
+        colorDepth={colorDepth}
+        onAddSkill={addSkill}
+        onDone={(key, picked) => {
+          update(setOption(layer, key, key === "skills" ? namedSkills(picked, known) : picked));
+          setMode({ kind: "list" });
+        }}
+        onCancel={() => setMode({ kind: "list" })}
+      />
+    );
   }
 
   const rows = [
