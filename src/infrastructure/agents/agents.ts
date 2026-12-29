@@ -2,7 +2,10 @@ import { spawnSync } from "node:child_process";
 import { type AgentOutcome, AGENTS } from "../../domain/planning/agents.ts";
 
 export function installedAgents() {
-  return AGENTS.filter((agent) => spawnSync("sh", ["-c", 'command -v "$1"', "sh", agent], { stdio: "ignore" }).status === 0);
+  return AGENTS.filter(
+    (agent) =>
+      spawnSync("sh", ["-c", 'command -v "$1"', "sh", agent], { stdio: "ignore" }).status === 0,
+  );
 }
 
 export async function runAgent(root: string, [cmd = "", ...args]: string[]): Promise<AgentOutcome> {
@@ -14,7 +17,9 @@ export async function runAgent(root: string, [cmd = "", ...args]: string[]): Pro
     await pendingSignals();
     if (interrupted || signal || status === 130) return { kind: "interrupted" };
     if (error) return { kind: "failed", detail: `couldn't start: ${error.message}` };
-    return status === 0 ? { kind: "finished" } : { kind: "failed", detail: `exited with status ${status}` };
+    return status === 0
+      ? { kind: "finished" }
+      : { kind: "failed", detail: `exited with status ${status}` };
   } finally {
     process.off("SIGINT", onInterrupt);
   }

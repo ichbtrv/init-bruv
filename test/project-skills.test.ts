@@ -3,7 +3,14 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apply } from "../src/application/setup/apply.ts";
 import { readSetup, runSetup } from "../src/application/setup/lifecycle.ts";
-import { listSkills, loadSkill, planAdd, previewSkill, removeSkill, skillNotes } from "../src/application/skills/skills.ts";
+import {
+  listSkills,
+  loadSkill,
+  planAdd,
+  previewSkill,
+  removeSkill,
+  skillNotes,
+} from "../src/application/skills/skills.ts";
 import { parseConfig } from "../src/domain/config/config.ts";
 import { parseSkillRequest } from "../src/domain/planning/skills.ts";
 import { run, tempDir, tempRepo } from "./helpers.ts";
@@ -29,8 +36,19 @@ describe("loading a skill", () => {
     run(source, "git", ["tag", "v1"]);
     write(source, "skills/mine/SKILL.md", "new\n");
     commit(source);
-    const skill = loadSkill(tempRepo(), { name: "mine", git: source, ref: "v1", dir: "skills/mine" });
-    expect(skill).toMatchObject({ source: expect.stringContaining("(commit "), files: [{ path: "SKILL.md", executable: false }, { path: "scripts/go.sh", executable: true }] });
+    const skill = loadSkill(tempRepo(), {
+      name: "mine",
+      git: source,
+      ref: "v1",
+      dir: "skills/mine",
+    });
+    expect(skill).toMatchObject({
+      source: expect.stringContaining("(commit "),
+      files: [
+        { path: "SKILL.md", executable: false },
+        { path: "scripts/go.sh", executable: true },
+      ],
+    });
     expect("files" in skill && String(skill.files[0]?.content)).toBe("old\n");
   });
 
@@ -38,16 +56,25 @@ describe("loading a skill", () => {
     const [source, whole] = [tempRepo(), tempRepo()];
     write(source, "README.md");
     write(source, "skills/other/SKILL.md");
-    for (const [repo, dir] of [[source, "skills/mine/"], [whole, ""]] as const) {
+    for (const [repo, dir] of [
+      [source, "skills/mine/"],
+      [whole, ""],
+    ] as const) {
       for (const path of ["SKILL.md", ".DS_Store", "scripts/go.sh"]) write(repo, `${dir}${path}`);
       commit(repo);
     }
-    for (const skill of [{ name: "mine", git: source, dir: "skills/mine" }, { name: "mine", git: whole }, { name: "mine", path: whole }]) {
+    for (const skill of [
+      { name: "mine", git: source, dir: "skills/mine" },
+      { name: "mine", git: whole },
+      { name: "mine", path: whole },
+    ]) {
       const project = tempRepo();
       const planned = planAdd(project, skill);
       if ("problem" in planned) throw new Error(planned.problem);
       apply(project, planned.ops);
-      expect(run(project, "git", ["ls-files", "--others"]).out).toBe(".agents/skills/mine/SKILL.md\n.agents/skills/mine/scripts/go.sh\n.claude/skills/mine\n");
+      expect(run(project, "git", ["ls-files", "--others"]).out).toBe(
+        ".agents/skills/mine/SKILL.md\n.agents/skills/mine/scripts/go.sh\n.claude/skills/mine\n",
+      );
     }
   });
 
@@ -58,21 +85,40 @@ describe("loading a skill", () => {
     const folder = tempDir();
     write(folder, "SKILL.md");
     symlinkSync(join(secret, "SKILL.md"), join(folder, "notes.md"));
-    expect(loadSkill(root, { name: "mine", path: folder })).toMatchObject({ problem: expect.stringContaining("symlink") });
+    expect(loadSkill(root, { name: "mine", path: folder })).toMatchObject({
+      problem: expect.stringContaining("symlink"),
+    });
 
     const repo = tempRepo();
     symlinkSync(secret, join(repo, "out"));
     commit(repo);
-    expect(loadSkill(root, { name: "mine", git: repo, dir: "out" })).toMatchObject({ problem: expect.stringContaining("outside the repository") });
-    expect(loadSkill(root, { name: "mine", path: tempDir() })).toMatchObject({ problem: expect.stringContaining("SKILL.md") });
+    expect(loadSkill(root, { name: "mine", git: repo, dir: "out" })).toMatchObject({
+      problem: expect.stringContaining("outside the repository"),
+    });
+    expect(loadSkill(root, { name: "mine", path: tempDir() })).toMatchObject({
+      problem: expect.stringContaining("SKILL.md"),
+    });
   });
 
   it("rejects names, refs and folders that git or the file system would read as something else", () => {
-    for (const skill of [{ name: "../x", path: "/x" }, { name: "pr-shepherd", path: "/x" }, { name: "x", git: "g", ref: "--upload-pack=x" }, { name: "x", git: "g", dir: "a/../../b" }, { name: "x" }]) {
-      expect(parseConfig(JSON.stringify({ skills: [skill] }), "").errors, JSON.stringify(skill)).toHaveLength(1);
+    for (const skill of [
+      { name: "../x", path: "/x" },
+      { name: "pr-shepherd", path: "/x" },
+      { name: "x", git: "g", ref: "--upload-pack=x" },
+      { name: "x", git: "g", dir: "a/../../b" },
+      { name: "x" },
+    ]) {
+      expect(
+        parseConfig(JSON.stringify({ skills: [skill] }), "").errors,
+        JSON.stringify(skill),
+      ).toHaveLength(1);
     }
-    expect(parseSkillRequest({ source: "git@github.com:me/release-notes.git", ref: "", dir: "" })).toEqual({ skill: { name: "release-notes", git: "git@github.com:me/release-notes.git" } });
-    expect(parseSkillRequest({ source: "~/skills/mine/", ref: "", dir: "" })).toEqual({ skill: { name: "mine", path: "~/skills/mine/" } });
+    expect(
+      parseSkillRequest({ source: "git@github.com:me/release-notes.git", ref: "", dir: "" }),
+    ).toEqual({ skill: { name: "release-notes", git: "git@github.com:me/release-notes.git" } });
+    expect(parseSkillRequest({ source: "~/skills/mine/", ref: "", dir: "" })).toEqual({
+      skill: { name: "mine", path: "~/skills/mine/" },
+    });
   });
 });
 
@@ -103,7 +149,17 @@ it("clones with the login in a skill's URL, but never shows it or writes it into
   vi.stubEnv("GIT_CONFIG_COUNT", "1");
   vi.stubEnv("GIT_CONFIG_KEY_0", `url.${source}.insteadOf`);
   vi.stubEnv("GIT_CONFIG_VALUE_0", url);
-  write(repo, ".init-bruv.yaml", JSON.stringify({ skills: [{ name: "mine", git: url }, { name: "no-folder", git: url, dir: "gone" }, { name: "not-a-path", path: url }] }));
+  write(
+    repo,
+    ".init-bruv.yaml",
+    JSON.stringify({
+      skills: [
+        { name: "mine", git: url },
+        { name: "no-folder", git: url, dir: "gone" },
+        { name: "not-a-path", path: url },
+      ],
+    }),
+  );
 
   const shown: string[] = listSkills(repo).map((row) => row.source);
   const add = (source: string, dir = "") => {
@@ -120,7 +176,13 @@ it("clones with the login in a skill's URL, but never shows it or writes it into
   const setup = readSetup(repo, {}, { interactive: false });
   if ("problem" in setup) throw new Error(setup.problem);
   const print = (text: string) => void shown.push(text);
-  await runSetup({ ...setup, interactive: false, dryRun: false, runAgent: () => ({ kind: "finished" }), output: { log: print, error: print } });
+  await runSetup({
+    ...setup,
+    interactive: false,
+    dryRun: false,
+    runAgent: () => ({ kind: "finished" }),
+    output: { log: print, error: print },
+  });
 
   expect(shown.join("\n")).toMatch(/from\s+https:\/\/example\.invalid\/mine\.git\s+\(commit \w+\)/);
   expect(shown.join("\n")).toContain("there is no folder gone in https://example.invalid/mine.git");
@@ -152,7 +214,9 @@ describe("removing a skill", () => {
     expect(() => removeSkill(repo, "../..", { dryRun: false })).toThrow("isn't a skill");
     remove();
     expect(existsSync(join(repo, ".agents/skills/mine"))).toBe(false);
-    expect(skillNotes(repo, ["test-audit"])).toEqual([expect.stringContaining("skills add test-audit")]);
+    expect(skillNotes(repo, ["test-audit"])).toEqual([
+      expect.stringContaining("skills add test-audit"),
+    ]);
     symlinkSync("../../.agents/skills/mine", join(repo, ".claude/skills/mine"));
     expect(skillNotes(repo)).toEqual([expect.stringContaining("isn't there")]);
   });

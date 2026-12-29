@@ -3,11 +3,30 @@ import { render } from "ink";
 import meow from "meow";
 import { runDoctor } from "./application/doctor/doctor.ts";
 import { referenceStatuses, syncReferences } from "./application/references/references.ts";
-import { createUserConfig, readConfig, readConfigSources, saveConfig } from "./application/setup/config.ts";
+import {
+  createUserConfig,
+  readConfig,
+  readConfigSources,
+  saveConfig,
+} from "./application/setup/config.ts";
 import { readPlanJson, readSetup, runSetup, type Setup } from "./application/setup/lifecycle.ts";
 import { findRoot } from "./application/setup/project.ts";
-import { listSkills, loadRequestedSkill, previewSkill, removeSkill } from "./application/skills/skills.ts";
-import { effective, formatValue, type OptionKey, OPTIONS, parseOption, referenceLabel, setOption, SETTINGS } from "./domain/config/config-edit.ts";
+import {
+  listSkills,
+  loadRequestedSkill,
+  previewSkill,
+  removeSkill,
+} from "./application/skills/skills.ts";
+import {
+  effective,
+  formatValue,
+  type OptionKey,
+  OPTIONS,
+  parseOption,
+  referenceLabel,
+  setOption,
+  SETTINGS,
+} from "./domain/config/config-edit.ts";
 import { formatConfigError, mergeConfigs } from "./domain/config/config.ts";
 import type { Answers } from "./domain/planning/plan.ts";
 import { App } from "./ui/App.tsx";
@@ -115,9 +134,15 @@ const cli = meow(
 
 const [command = "init", ...rest] = cli.input;
 const COMMANDS = ["init", "doctor", "refs", "skills", "config", "init-user-config"];
-if (!COMMANDS.includes(command)) usageError(`Unknown command: ${command}. Commands: ${COMMANDS.join(", ")}.`);
-if (rest.length && command !== "config" && command !== "skills") usageError(`${command} takes no arguments, but got: ${rest.join(" ")}`);
-if ((cli.flags.ref !== undefined || cli.flags.dir !== undefined) && (command !== "skills" || rest[0] !== "add")) usageError("--ref and --dir only go with skills add.");
+if (!COMMANDS.includes(command))
+  usageError(`Unknown command: ${command}. Commands: ${COMMANDS.join(", ")}.`);
+if (rest.length && command !== "config" && command !== "skills")
+  usageError(`${command} takes no arguments, but got: ${rest.join(" ")}`);
+if (
+  (cli.flags.ref !== undefined || cli.flags.dir !== undefined) &&
+  (command !== "skills" || rest[0] !== "add")
+)
+  usageError("--ref and --dir only go with skills add.");
 if (cli.flags.json && command !== "init") usageError("--json only goes with init.");
 
 const root = findRoot(process.cwd());
@@ -184,7 +209,9 @@ function initUserConfig(root: string) {
     if (exists) return console.log(`${path} already exists, so it was left alone.`);
     console.log(dryRun ? `Dry run: ${path} would be created.` : `Created ${path}`);
   } catch (error) {
-    fail(`Could not create the user config: ${error instanceof Error ? error.message : String(error)}`);
+    fail(
+      `Could not create the user config: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -196,17 +223,28 @@ async function config(root: string, [action, key, value, ...extra]: string[]) {
     const layers = { user: sources.user.layer, project: sources.project.layer };
     for (const option of [...OPTIONS, ...SETTINGS]) {
       const found = effective(option.key, layers);
-      console.log(`${option.key}: ${found ? `${formatValue(found.value)} (${found.from})` : "not set"}`);
+      console.log(
+        `${option.key}: ${found ? `${formatValue(found.value)} (${found.from})` : "not set"}`,
+      );
     }
-    for (const ref of mergeConfigs([layers.user, layers.project]).references) console.log(`reference ${ref.name}: ${referenceLabel(ref)}`);
+    for (const ref of mergeConfigs([layers.user, layers.project]).references)
+      console.log(`reference ${ref.name}: ${referenceLabel(ref)}`);
     return errors.length ? fail(errors.map(formatConfigError).join("\n")) : undefined;
   }
   const values = action === "set" ? value !== undefined : value === undefined;
-  if (!["set", "unset"].includes(action) || key === undefined || !values || extra.length) return fail("Usage: init-bruv config [set <key> <value> | unset <key>] [--project]");
-  if (!isOption(key)) return fail(`config ${action} takes one of: ${[...OPTIONS, ...SETTINGS].map((o) => o.key).join(", ")}. Edit references in the config file or the menu.`);
-  const parsed = action === "set" ? parseOption(key, value!, sources[cli.flags.project ? "project" : "user"].layer) : { value: undefined };
+  if (!["set", "unset"].includes(action) || key === undefined || !values || extra.length)
+    return fail("Usage: init-bruv config [set <key> <value> | unset <key>] [--project]");
+  if (!isOption(key))
+    return fail(
+      `config ${action} takes one of: ${[...OPTIONS, ...SETTINGS].map((o) => o.key).join(", ")}. Edit references in the config file or the menu.`,
+    );
+  const parsed =
+    action === "set"
+      ? parseOption(key, value!, sources[cli.flags.project ? "project" : "user"].layer)
+      : { value: undefined };
   if ("error" in parsed) return fail(parsed.error);
-  if (action === "set" && parsed.value === undefined) return fail(`${key} needs a value. To clear it: init-bruv config unset ${key}`);
+  if (action === "set" && parsed.value === undefined)
+    return fail(`${key} needs a value. To clear it: init-bruv config unset ${key}`);
   const source = sources[cli.flags.project ? "project" : "user"];
   if (dryRun) return console.log(`Dry run: ${source.file} was not changed.`);
   try {
@@ -225,13 +263,21 @@ function skills(root: string, [action, target, ...extra]: string[]) {
   const { problem } = readConfig(root);
   if (problem) return fail(problem);
   if (action === undefined) {
-    for (const { name, source, inProject } of listSkills(root)) console.log(`${inProject ? "in project" : "available "}  ${name} (${source})`);
+    for (const { name, source, inProject } of listSkills(root))
+      console.log(`${inProject ? "in project" : "available "}  ${name} (${source})`);
     return;
   }
-  if (!["add", "remove"].includes(action) || target === undefined || extra.length) return fail("Usage: init-bruv skills [add <name, folder or git URL> [--ref <ref>] [--dir <folder>] | remove <name>]");
+  if (!["add", "remove"].includes(action) || target === undefined || extra.length)
+    return fail(
+      "Usage: init-bruv skills [add <name, folder or git URL> [--ref <ref>] [--dir <folder>] | remove <name>]",
+    );
   try {
     if (action === "remove") return console.log(removeSkill(root, target, { dryRun }));
-    const preview = previewSkill(root, { source: target, ref: cli.flags.ref ?? "", dir: cli.flags.dir ?? "" }, { cwd: process.cwd(), dryRun });
+    const preview = previewSkill(
+      root,
+      { source: target, ref: cli.flags.ref ?? "", dir: cli.flags.dir ?? "" },
+      { cwd: process.cwd(), dryRun },
+    );
     if ("problem" in preview) return fail(preview.problem);
     console.log(preview.lines.join("\n"));
     console.log(`\n${preview.add()}`);

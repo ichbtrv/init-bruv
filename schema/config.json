@@ -9,7 +9,10 @@
     "protected": {
       "type": "array",
       "description": "Branches the git hooks block direct commits and pushes to: exact names Git accepts, not patterns.",
-      "items": { "type": "string", "pattern": "^\\s*(?![\\s./-]|HEAD\\s*$)(?![\\s\\S]*(?:\\.\\.|@\\{|\\/[./]|\\.lock(?:\\/|\\s*$)))[^\\x00-\\x20\\x7f~^:?*\\[\\\\]*[^\\x00-\\x20\\x7f~^:?*\\[\\\\\\s./]\\s*$" },
+      "items": {
+        "type": "string",
+        "pattern": "^\\s*(?![\\s./-]|HEAD\\s*$)(?![\\s\\S]*(?:\\.\\.|@\\{|\\/[./]|\\.lock(?:\\/|\\s*$)))[^\\x00-\\x20\\x7f~^:?*\\[\\\\]*[^\\x00-\\x20\\x7f~^:?*\\[\\\\\\s./]\\s*$"
+      },
       "minItems": 1,
       "uniqueItems": true
     },
@@ -54,14 +57,27 @@
     "githubFiles": {
       "type": "array",
       "description": "Issue and PR templates and workflows to write to .github/. The labels they use come from a workflow, or from gh for issue-templates alone while CI is off.",
-      "items": { "enum": ["issue-templates", "pr-template", "pr-title", "pr-size", "stale-issues"] },
+      "items": {
+        "enum": ["issue-templates", "pr-template", "pr-title", "pr-size", "stale-issues"]
+      },
       "uniqueItems": true
     },
     "skills": {
       "type": "array",
       "description": "Agent skills to write to .agents/skills/, each with a link in .claude/skills/: a built-in one by name, or where to copy one from.",
       "items": {
-        "anyOf": [{ "enum": ["pr-description", "pr-simplify", "pr-shepherd", "test-audit", "technical-writing"] }, { "$ref": "#/$defs/skillSource" }]
+        "anyOf": [
+          {
+            "enum": [
+              "pr-description",
+              "pr-simplify",
+              "pr-shepherd",
+              "test-audit",
+              "technical-writing"
+            ]
+          },
+          { "$ref": "#/$defs/skillSource" }
+        ]
       },
       "uniqueItems": true
     },
@@ -101,7 +117,16 @@
         "name": {
           "type": "string",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-          "not": { "enum": ["pr-description", "pr-simplify", "pr-shepherd", "test-audit", "technical-writing", "fill-docs"] },
+          "not": {
+            "enum": [
+              "pr-description",
+              "pr-simplify",
+              "pr-shepherd",
+              "test-audit",
+              "technical-writing",
+              "fill-docs"
+            ]
+          },
           "description": "Folder name under .agents/skills/. Not the name of a built-in skill."
         },
         "path": {
@@ -126,7 +151,12 @@
         }
       },
       "oneOf": [
-        { "required": ["path"], "not": { "anyOf": [{ "required": ["git"] }, { "required": ["ref"] }, { "required": ["dir"] }] } },
+        {
+          "required": ["path"],
+          "not": {
+            "anyOf": [{ "required": ["git"] }, { "required": ["ref"] }, { "required": ["dir"] }]
+          }
+        },
         { "required": ["git"], "not": { "required": ["path"] } }
       ]
     },
@@ -160,7 +190,10 @@
           "description": "What the reference is for."
         }
       },
-      "oneOf": [{ "required": ["path"], "not": { "required": ["git"] } }, { "required": ["git"], "not": { "required": ["path"] } }]
+      "oneOf": [
+        { "required": ["path"], "not": { "required": ["git"] } },
+        { "required": ["git"], "not": { "required": ["path"] } }
+      ]
     }
   }
 }

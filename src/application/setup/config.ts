@@ -1,16 +1,45 @@
 import { join } from "node:path";
-import { type ConfigSource, type ConfigSources, type Scope, updateConfigText } from "../../domain/config/config-edit.ts";
-import { type Config, type ConfigLayer, formatConfigError, loadConfig, parseConfig, PROJECT_CONFIG_NAMES, projectLayer } from "../../domain/config/config.ts";
-import { configPaths, defaultUserConfigPath, readConfigFiles, readConfigText, writeConfigText } from "../../infrastructure/filesystem/config-files.ts";
+import {
+  type ConfigSource,
+  type ConfigSources,
+  type Scope,
+  updateConfigText,
+} from "../../domain/config/config-edit.ts";
+import {
+  type Config,
+  type ConfigLayer,
+  formatConfigError,
+  loadConfig,
+  parseConfig,
+  PROJECT_CONFIG_NAMES,
+  projectLayer,
+} from "../../domain/config/config.ts";
+import {
+  configPaths,
+  defaultUserConfigPath,
+  readConfigFiles,
+  readConfigText,
+  writeConfigText,
+} from "../../infrastructure/filesystem/config-files.ts";
 import { readUserConfigTemplate } from "../../infrastructure/filesystem/templates.ts";
 
-export function readConfig(root: string, env: NodeJS.ProcessEnv = process.env): { config: Config; project: ConfigLayer; problem?: string } {
+export function readConfig(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+): { config: Config; project: ConfigLayer; problem?: string } {
   const files = readConfigFiles(root, env);
   const { config, errors } = loadConfig(files);
-  return { config, project: projectLayer(files), ...(errors.length && { problem: errors.map(formatConfigError).join("\n") }) };
+  return {
+    config,
+    project: projectLayer(files),
+    ...(errors.length && { problem: errors.map(formatConfigError).join("\n") }),
+  };
 }
 
-export function readConfigSources(root: string, env: NodeJS.ProcessEnv = process.env): ConfigSources {
+export function readConfigSources(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+): ConfigSources {
   const found = configPaths(root, env);
   const read = (scope: Scope, file: string): ConfigSource => {
     const text = readConfigText(file);
@@ -24,8 +53,11 @@ export function readConfigSources(root: string, env: NodeJS.ProcessEnv = process
 
 export function saveConfig(source: ConfigSource, next: ConfigLayer) {
   if (source.errors.length) throw new Error(`${source.file} has errors. Fix them by hand first.`);
-  if (readConfigText(source.file) !== source.text) throw new Error(`${source.file} changed since it was opened, so nothing was saved.`);
-  writeConfigText(source.file, updateConfigText(source.text ?? "", next), { isNew: source.text === undefined });
+  if (readConfigText(source.file) !== source.text)
+    throw new Error(`${source.file} changed since it was opened, so nothing was saved.`);
+  writeConfigText(source.file, updateConfigText(source.text ?? "", next), {
+    isNew: source.text === undefined,
+  });
 }
 
 export function createUserConfig(root: string, { dryRun }: { dryRun: boolean }) {

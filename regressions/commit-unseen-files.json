@@ -1,7 +1,7 @@
 {
   "invariant": "The init commit never holds a file that was in a nested repo or ignored by git before the agent started.",
   "file": "src/domain/planning/session.ts",
-  "find": " && !wasUnseen(path)",
+  "find": "!wasUnseen(path) &&",
   "replace": "",
   "test": "test/lifecycle.test.ts",
   "filter": "leaves out nested repos and files git ignored"

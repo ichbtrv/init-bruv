@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 import { latestVersion, parseCommit, planRelease } from "../templates/.github/scripts/release.mjs";
 import { run, tempRepo } from "./helpers.ts";
 
-const commits = (...subjects: string[]) => subjects.map((subject) => parseCommit({ hash: "abc1234", subject, body: "" }));
-const release = (...subjects: string[]) => planRelease({ tags: ["v1.2.3"], commits: commits(...subjects), bump: "auto" });
+const commits = (...subjects: string[]) =>
+  subjects.map((subject) => parseCommit({ hash: "abc1234", subject, body: "" }));
+const release = (...subjects: string[]) =>
+  planRelease({ tags: ["v1.2.3"], commits: commits(...subjects), bump: "auto" });
 
 describe("release", () => {
   it.each([
@@ -27,14 +29,19 @@ describe("release", () => {
   });
 
   it("compares versions as numbers, and ignores tags that aren't releases", () => {
-    expect(latestVersion(["v1.9.0", "v1.10.0", "v1.10.0-rc.1", "v2", "nightly", ""])).toBe("v1.10.0");
+    expect(latestVersion(["v1.9.0", "v1.10.0", "v1.10.0-rc.1", "v2", "nightly", ""])).toBe(
+      "v1.10.0",
+    );
     expect(latestVersion([""])).toBeUndefined();
   });
 
   it("starts at v0.1.0, and lets the developer choose the bump", () => {
     expect(planRelease({ tags: [""], commits: [], bump: "auto" }).version).toBe("v0.1.0");
     expect(planRelease({ tags: [], commits: [], bump: "major" }).version).toBe("v1.0.0");
-    expect(planRelease({ tags: ["v1.2.3"], commits: commits("docs: a"), bump: "patch" })).toEqual({ version: "v1.2.4", notes: "## Other Changes\n\n- a (abc1234)" });
+    expect(planRelease({ tags: ["v1.2.3"], commits: commits("docs: a"), bump: "patch" })).toEqual({
+      version: "v1.2.4",
+      notes: "## Other Changes\n\n- a (abc1234)",
+    });
   });
 
   it("groups the notes, lists a breaking change once, and pings nobody", () => {
@@ -55,20 +62,29 @@ describe("release", () => {
     git("commit", "-q", "-am", 'feat: broken "thing"');
     git("tag", "v0.2.0");
     git("revert", "--no-edit", "HEAD");
-    expect(run(repo, process.execPath, [script, "--dry-run"]).out).toMatch(/^v0\.2\.1\n\n## Reverts\n\n- "feat: broken "thing"" \(\w+\)\n$/);
+    expect(run(repo, process.execPath, [script, "--dry-run"]).out).toMatch(
+      /^v0\.2\.1\n\n## Reverts\n\n- "feat: broken "thing"" \(\w+\)\n$/,
+    );
     git("tag", "v0.2.1");
     git("revert", "--no-edit", "HEAD");
-    expect(run(repo, process.execPath, [script, "--dry-run"]).out).toMatch(/^v0\.3\.0\n\n## Features\n\n- broken "thing" \(\w+\)\n$/);
+    expect(run(repo, process.execPath, [script, "--dry-run"]).out).toMatch(
+      /^v0\.3\.0\n\n## Features\n\n- broken "thing" \(\w+\)\n$/,
+    );
   });
 
   it("reads the commits since the last tag on this branch, footers included", () => {
     const repo = tempRepo();
     const script = join(import.meta.dirname, "../templates/.github/scripts/release.mjs");
-    const commit = (...messages: string[]) => run(repo, "git", ["commit", "-q", "--allow-empty", ...messages.flatMap((m) => ["-m", m])]);
-    const dryRun = (...args: string[]) => run(repo, process.execPath, [script, "--dry-run", ...args]);
+    const commit = (...messages: string[]) =>
+      run(repo, "git", ["commit", "-q", "--allow-empty", ...messages.flatMap((m) => ["-m", m])]);
+    const dryRun = (...args: string[]) =>
+      run(repo, process.execPath, [script, "--dry-run", ...args]);
     commit("feat: old");
     run(repo, "git", ["tag", "v0.9.0"]);
-    expect(dryRun()).toMatchObject({ status: 1, out: expect.stringContaining("no commits since v0.9.0") });
+    expect(dryRun()).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("no commits since v0.9.0"),
+    });
     commit("fix: a bug", "More detail.\n\nIn two paragraphs.");
     expect(dryRun().out).toMatch(/^v0\.9\.1\n\n## Bug Fixes\n\n- a bug \(\w+\)\n$/);
     commit("refactor: config", "BREAKING CHANGE: the old keys are gone");

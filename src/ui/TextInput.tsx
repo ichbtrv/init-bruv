@@ -1,7 +1,12 @@
 import { Text, useInput, usePaste } from "ink";
 import { useRef, useState } from "react";
 
-type Props = { initial: string; onChange?: (value: string) => void; onSubmit: (value: string) => void; onCancel: () => void };
+type Props = {
+  initial: string;
+  onChange?: (value: string) => void;
+  onSubmit: (value: string) => void;
+  onCancel: () => void;
+};
 
 export function TextInput({ initial, onChange, onSubmit, onCancel }: Props) {
   const [shown, setShown] = useState({ chars: [...initial], cursor: [...initial].length });
@@ -30,7 +35,10 @@ export function TextInput({ initial, onChange, onSubmit, onCancel }: Props) {
     if (key.end || (key.ctrl && input === "e")) return edit(chars, chars.length);
     if (key.ctrl && input === "u") return edit(chars.slice(cursor), 0);
     // Terminals send the same code for backspace that Ink reports as delete.
-    if (key.backspace || key.delete) return cursor > 0 ? edit([...chars.slice(0, cursor - 1), ...chars.slice(cursor)], cursor - 1) : undefined;
+    if (key.backspace || key.delete)
+      return cursor > 0
+        ? edit([...chars.slice(0, cursor - 1), ...chars.slice(cursor)], cursor - 1)
+        : undefined;
     if (key.ctrl || key.meta || key.tab || key.upArrow || key.downArrow || !input) return;
     insert(input);
   });

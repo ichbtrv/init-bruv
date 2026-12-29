@@ -4,7 +4,8 @@ import { globToRegExp } from "../templates/hooks/check-lib.mjs";
 
 describe("parseDocsMap", () => {
   it("reads one rule per line and ignores comments, blanks and incomplete lines", () => {
-    const text = "# comment\n\nsrc/server/* docs/internals/04_server.md\n  package.json   docs/internals/03_scripts.md  \nlonely\n#x y";
+    const text =
+      "# comment\n\nsrc/server/* docs/internals/04_server.md\n  package.json   docs/internals/03_scripts.md  \nlonely\n#x y";
     expect(parseDocsMap(text)).toEqual([
       { line: 3, glob: "src/server/*", doc: "docs/internals/04_server.md" },
       { line: 4, glob: "package.json", doc: "docs/internals/03_scripts.md" },

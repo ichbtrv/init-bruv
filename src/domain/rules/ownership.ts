@@ -12,10 +12,12 @@ export function ownerOf(path: string, current?: string): Ownership {
   if (path === REFS_README) return "generated";
   if (REFS_IGNORE_FILES.includes(path)) return "managed";
   if (path.startsWith(`${REFS_DIR}/`)) return "external";
-  const isOurScript = SCRIPTS.includes(path) && (current === undefined || hookVersion(current) !== undefined);
+  const isOurScript =
+    SCRIPTS.includes(path) && (current === undefined || hookVersion(current) !== undefined);
   return isOurScript ? "managed" : "human";
 }
 
-export const mayReplace = (owner: Ownership): owner is Replaceable => owner === "managed" || owner === "generated";
+export const mayReplace = (owner: Ownership): owner is Replaceable =>
+  owner === "managed" || owner === "generated";
 
 export const ownerColumn = (owner: Ownership) => owner.padEnd(10);

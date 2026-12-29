@@ -5,7 +5,11 @@ import type { Operation, Plan } from "./plan.ts";
 import type { SessionChanges } from "./session.ts";
 import { wrap } from "./wrap.ts";
 
-export type PlanLine = { tag: "git" | "agent" | "create" | "update" | "skip" | "github" | "note" | "stop"; owner?: Ownership; text: string };
+export type PlanLine = {
+  tag: "git" | "agent" | "create" | "update" | "skip" | "github" | "note" | "stop";
+  owner?: Ownership;
+  text: string;
+};
 
 const PLAN_WIDTH = 76;
 
@@ -15,12 +19,18 @@ export function planCounts({ ops }: Plan) {
 }
 
 export function planProblem(plan: Plan) {
-  return [commitProblem(plan), linkProblem(plan), stagedProblem(plan)].filter(Boolean).join("\n\n") || undefined;
+  return (
+    [commitProblem(plan), linkProblem(plan), stagedProblem(plan)].filter(Boolean).join("\n\n") ||
+    undefined
+  );
 }
 
 function commitProblem({ commitConflicts }: Plan) {
   if (!commitConflicts.length) return undefined;
-  return ["--commit can't commit here, so init can't go on:", ...commitConflicts.map((reason) => `  ${reason}`)].join("\n");
+  return [
+    "--commit can't commit here, so init can't go on:",
+    ...commitConflicts.map((reason) => `  ${reason}`),
+  ].join("\n");
 }
 
 function linkProblem({ linkConflicts }: Plan) {
@@ -51,7 +61,10 @@ function describe(op: Operation): Pick<PlanLine, "tag" | "text"> {
     case "git-branch":
       return { tag: "git", text: `make ${op.branch} the first branch (no commits yet)` };
     case "git-commit":
-      return { tag: "git", text: `commit ${op.paths.length ? `${op.paths.length} file(s)` : "what the agent changes"} on ${op.branch}${op.isFirst ? " as its first commit" : ""}: "${op.message.split("\n")[0]}"` };
+      return {
+        tag: "git",
+        text: `commit ${op.paths.length ? `${op.paths.length} file(s)` : "what the agent changes"} on ${op.branch}${op.isFirst ? " as its first commit" : ""}: "${op.message.split("\n")[0]}"`,
+      };
     case "fill":
       return {
         tag: "agent",
@@ -70,7 +83,10 @@ function describe(op: Operation): Pick<PlanLine, "tag" | "text"> {
     case "git-config":
       return { tag: "git", text: `config ${op.key} ${op.value}` };
     case "github-repo":
-      return { tag: "github", text: `create private repo ${op.name} as remote origin${op.push ? ", and push the first commit" : ""}` };
+      return {
+        tag: "github",
+        text: `create private repo ${op.name} as remote origin${op.push ? ", and push the first commit" : ""}`,
+      };
     case "github-labels":
       return { tag: "github", text: `create the labels ${labelNames(op.labels)} in ${op.repo}` };
     case "warn":
@@ -86,7 +102,9 @@ export function formatPlan(plan: Pick<Plan, "ops">) {
   return planLines(plan)
     .flatMap(({ tag, owner, text }) => {
       const prefix = tag.padEnd(7) + (owner ? ownerColumn(owner) : "");
-      const rows = text.split("\n").flatMap((line) => (tag === "note" ? [line] : wrap(line, PLAN_WIDTH - prefix.length)));
+      const rows = text
+        .split("\n")
+        .flatMap((line) => (tag === "note" ? [line] : wrap(line, PLAN_WIDTH - prefix.length)));
       return rows.map((row, i) => (i ? " ".repeat(prefix.length) : prefix) + row);
     })
     .join("\n");
@@ -96,7 +114,9 @@ export type SetupReport = {
   written: string[];
   skipped: { path: string; reason: string }[];
   session: ({ agent: string } & SessionChanges) | undefined;
-  committed: { branch: string; isFirst: boolean; id: string | undefined; isChecked: boolean } | undefined;
+  committed:
+    | { branch: string; isFirst: boolean; id: string | undefined; isChecked: boolean }
+    | undefined;
   blocker: string | undefined;
   githubRepo: { name: string; pushed: boolean } | undefined;
   labels: { needed: readonly Label[]; created: boolean };
@@ -104,44 +124,120 @@ export type SetupReport = {
   failures: string[];
 };
 
-const listed = (title: string, items: string[]) => (items.length ? ["", title, ...items.map((item) => `  ${item}`)] : []);
+const listed = (title: string, items: string[]) =>
+  items.length ? ["", title, ...items.map((item) => `  ${item}`)] : [];
 
-export function formatReport({ written, skipped, session, committed, blocker, githubRepo, labels, uncommitted }: SetupReport) {
+export function formatReport({
+  written,
+  skipped,
+  session,
+  committed,
+  blocker,
+  githubRepo,
+  labels,
+  uncommitted,
+}: SetupReport) {
   const lines = [
-    written.length ? `Wrote ${written.length} file(s), skipped ${skipped.length}.` : `No files needed writing; left ${skipped.length} as is.`,
+    written.length
+      ? `Wrote ${written.length} file(s), skipped ${skipped.length}.`
+      : `No files needed writing; left ${skipped.length} as is.`,
     ...listed("Wrote:", written),
-    ...listed("Skipped:", skipped.map(({ path, reason }) => `${path} (${reason})`)),
+    ...listed(
+      "Skipped:",
+      skipped.map(({ path, reason }) => `${path} (${reason})`),
+    ),
     ...(session ? listed(`${session.agent} created or changed:`, session.byAgent) : []),
-    ...(session ? listed(`New commits since ${session.agent} started, none of them made by init-bruv:`, session.commits) : []),
+    ...(session
+      ? listed(
+          `New commits since ${session.agent} started, none of them made by init-bruv:`,
+          session.commits,
+        )
+      : []),
     "",
   ];
   const left = [...uncommitted.paths, ...uncommitted.deleted];
   if (committed?.isFirst) {
-    lines.push(`Committed ${written.length ? "them" : "the git hooks"}${session?.byAgent.length ? " with the filled docs" : ""} as the first commit on ${committed.branch}.`);
+    lines.push(
+      `Committed ${written.length ? "them" : "the git hooks"}${session?.byAgent.length ? " with the filled docs" : ""} as the first commit on ${committed.branch}.`,
+    );
   } else if (committed) {
-    const what = [...(written.length ? ["them"] : []), ...(session?.byAgent.length ? ["the filled docs"] : [])].join(" with ");
+    const what = [
+      ...(written.length ? ["them"] : []),
+      ...(session?.byAgent.length ? ["the filled docs"] : []),
+    ].join(" with ");
     lines.push(`Committed ${what} on ${committed.branch} as ${committed.id}.`);
-    if (!committed.isChecked) lines.push("The init-bruv hooks didn't check this commit, because git doesn't run them here. To see how to run them: init-bruv doctor");
+    if (!committed.isChecked)
+      lines.push(
+        "The init-bruv hooks didn't check this commit, because git doesn't run them here. To see how to run them: init-bruv doctor",
+      );
   } else if (left.length) {
     lines.push(blocker ? `Nothing was committed, because ${blocker}.` : "Nothing was committed.");
   } else if (blocker) {
     lines.push(`init-bruv committed nothing, because ${blocker}.`);
   }
   if (left.length) {
-    lines.push(...listed("Left uncommitted:", [...uncommitted.paths, ...uncommitted.deleted.map((path) => `${path} (deleted)`)]), "", "To commit them:");
+    lines.push(
+      ...listed("Left uncommitted:", [
+        ...uncommitted.paths,
+        ...uncommitted.deleted.map((path) => `${path} (deleted)`),
+      ]),
+      "",
+      "To commit them:",
+    );
     if (uncommitted.needsBranch) lines.push("", "  git switch -c chore/init-bruv");
     lines.push("", `  ${commitCommand(uncommitted)}`);
   }
   if (session) {
-    lines.push(...listed(`Also left uncommitted, because they hold work of yours from before ${session.agent} changed them:`, session.heldBack));
-    lines.push(...listed("The version you had staged of these files is no longer staged. To stage it again:", session.unstaged.map(({ path, mode, oid }) => `git update-index --add --cacheinfo ${mode},${oid},${shellQuote(path)}`)));
+    lines.push(
+      ...listed(
+        `Also left uncommitted, because they hold work of yours from before ${session.agent} changed them:`,
+        session.heldBack,
+      ),
+    );
+    lines.push(
+      ...listed(
+        "The version you had staged of these files is no longer staged. To stage it again:",
+        session.unstaged.map(
+          ({ path, mode, oid }) =>
+            `git update-index --add --cacheinfo ${mode},${oid},${shellQuote(path)}`,
+        ),
+      ),
+    );
   }
-  if (githubRepo) lines.push("", githubRepo.pushed ? `Created the private GitHub repo ${githubRepo.name} and pushed ${committed?.branch}.` : `Created the private GitHub repo ${githubRepo.name}. Push a branch with: git push -u origin HEAD`);
+  if (githubRepo)
+    lines.push(
+      "",
+      githubRepo.pushed
+        ? `Created the private GitHub repo ${githubRepo.name} and pushed ${committed?.branch}.`
+        : `Created the private GitHub repo ${githubRepo.name}. Push a branch with: git push -u origin HEAD`,
+    );
   if (labels.created) lines.push(`Created the labels ${labelNames(labels.needed)} in it.`);
-  else lines.push(...listed("To create the labels the issue templates use, once the project is on GitHub:", labels.needed.map(labelCommand)));
-  if (!session) lines.push("", 'Fill the TODO(maintainer) items: re-run with --fill claude (or codex), or ask any agent to "use the fill-docs skill".');
-  if (committed?.isFirst) lines.push("", `From now on, start each change on a branch instead of ${committed.branch}: git switch -c feat/<topic>`);
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
+  else
+    lines.push(
+      ...listed(
+        "To create the labels the issue templates use, once the project is on GitHub:",
+        labels.needed.map(labelCommand),
+      ),
+    );
+  if (!session)
+    lines.push(
+      "",
+      'Fill the TODO(maintainer) items: re-run with --fill claude (or codex), or ask any agent to "use the fill-docs skill".',
+    );
+  if (committed?.isFirst)
+    lines.push(
+      "",
+      `From now on, start each change on a branch instead of ${committed.branch}: git switch -c feat/<topic>`,
+    );
+  return lines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd();
 }
 
-export const formatFailures = ({ failures }: SetupReport) => ["Failed:", ...failures.map((failure) => `  ${failure}`), "Every file written so far was kept."].join("\n");
+export const formatFailures = ({ failures }: SetupReport) =>
+  [
+    "Failed:",
+    ...failures.map((failure) => `  ${failure}`),
+    "Every file written so far was kept.",
+  ].join("\n");

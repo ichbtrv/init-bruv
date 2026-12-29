@@ -1,7 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { type ConfigFile, FORMER_USER_CONFIG_DIR, PROJECT_CONFIG_NAMES, USER_CONFIG_DIR, USER_CONFIG_NAMES } from "../../domain/config/config.ts";
+import {
+  type ConfigFile,
+  FORMER_USER_CONFIG_DIR,
+  PROJECT_CONFIG_NAMES,
+  USER_CONFIG_DIR,
+  USER_CONFIG_NAMES,
+} from "../../domain/config/config.ts";
 
 function userConfigDir(env: NodeJS.ProcessEnv, name: string = USER_CONFIG_DIR) {
   const home = env.HOME || homedir();
@@ -13,8 +19,12 @@ export function defaultUserConfigPath(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function configPaths(root: string, env: NodeJS.ProcessEnv = process.env) {
-  const userDirs = [USER_CONFIG_DIR, FORMER_USER_CONFIG_DIR].map((name) => userConfigDir(env, name));
-  const user = userDirs.flatMap((dir) => USER_CONFIG_NAMES.map((n) => join(dir, n))).find(existsSync);
+  const userDirs = [USER_CONFIG_DIR, FORMER_USER_CONFIG_DIR].map((name) =>
+    userConfigDir(env, name),
+  );
+  const user = userDirs
+    .flatMap((dir) => USER_CONFIG_NAMES.map((n) => join(dir, n)))
+    .find(existsSync);
   const project = PROJECT_CONFIG_NAMES.map((n) => join(root, n)).find(existsSync);
   return { user, project };
 }
@@ -34,7 +44,8 @@ export function expandHome(path: string, env: NodeJS.ProcessEnv = process.env) {
   return path;
 }
 
-export const readConfigText = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+export const readConfigText = (file: string) =>
+  existsSync(file) ? readFileSync(file, "utf8") : undefined;
 
 export function writeConfigText(file: string, text: string, { isNew }: { isNew: boolean }) {
   mkdirSync(dirname(file), { recursive: true });

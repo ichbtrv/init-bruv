@@ -6,7 +6,11 @@ import { expandHome } from "../filesystem/config-files.ts";
 import { readFolder } from "../filesystem/skill-files.ts";
 import { checkoutRef, runGit } from "./git.ts";
 
-export function readRepo(root: string, source: Extract<SkillSource, { git: string }>, env: NodeJS.ProcessEnv) {
+export function readRepo(
+  root: string,
+  source: Extract<SkillSource, { git: string }>,
+  env: NodeJS.ProcessEnv,
+) {
   const temp = mkdtempSync(join(tmpdir(), "init-bruv-skill-"));
   const quiet = { ...env, GIT_TERMINAL_PROMPT: "0" };
   try {
@@ -17,7 +21,8 @@ export function readRepo(root: string, source: Extract<SkillSource, { git: strin
     const folder = join(clone, source.dir ?? "");
     if (!existsSync(folder)) throw new Error(`there is no folder ${source.dir} in ${source.git}`);
     const inside = relative(realpathSync(clone), realpathSync(folder));
-    if (isAbsolute(inside) || inside.split(sep)[0] === "..") throw new Error(`${source.dir} leads outside the repository`);
+    if (isAbsolute(inside) || inside.split(sep)[0] === "..")
+      throw new Error(`${source.dir} leads outside the repository`);
     return { source: `${sourceLabel(source)} (commit ${commit})`, files: readFolder(folder) };
   } finally {
     rmSync(temp, { recursive: true, force: true });

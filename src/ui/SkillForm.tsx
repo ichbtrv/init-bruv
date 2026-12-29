@@ -38,14 +38,20 @@ export function SkillForm({ colorDepth, onSubmit, onCancel }: Props) {
   };
   useInput(
     (_, key) => {
-      if (key.upArrow || (key.tab && key.shift)) setSelected((i) => (i + FIELDS.length - 1) % FIELDS.length);
+      if (key.upArrow || (key.tab && key.shift))
+        setSelected((i) => (i + FIELDS.length - 1) % FIELDS.length);
       else if (key.downArrow || key.tab) setSelected((i) => (i + 1) % FIELDS.length);
     },
     { isActive: !busy },
   );
 
   return (
-    <Screen title="Add a skill" keys="↑↓ field · enter done · esc cancel" colorDepth={colorDepth} flags={flags}>
+    <Screen
+      title="Add a skill"
+      keys="↑↓ field · enter done · esc cancel"
+      colorDepth={colorDepth}
+      flags={flags}
+    >
       {FIELDS.map(({ key, label, empty }, i) => (
         <Box key={key}>
           <Box width={23} flexShrink={0}>
@@ -55,7 +61,13 @@ export function SkillForm({ colorDepth, onSubmit, onCancel }: Props) {
             </Text>
           </Box>
           {i === selected && !busy ? (
-            <TextInput key={key} initial={draft[key]} onChange={(value) => setDraft((old) => ({ ...old, [key]: value }))} onSubmit={(value) => submit({ ...draft, [key]: value })} onCancel={onCancel} />
+            <TextInput
+              key={key}
+              initial={draft[key]}
+              onChange={(value) => setDraft((old) => ({ ...old, [key]: value }))}
+              onSubmit={(value) => submit({ ...draft, [key]: value })}
+              onCancel={onCancel}
+            />
           ) : (
             <Text wrap="truncate" dimColor={!draft[key]}>
               {withoutLogins(draft[key]) || empty}
@@ -65,7 +77,10 @@ export function SkillForm({ colorDepth, onSubmit, onCancel }: Props) {
       ))}
       <Box marginTop={1}>
         <Text color={problem ? "red" : undefined} dimColor={!problem}>
-          {problem || (busy ? "Reading the skill…" : "The folder has to hold a SKILL.md. An agent will follow it, so only add one you trust.")}
+          {problem ||
+            (busy
+              ? "Reading the skill…"
+              : "The folder has to hold a SKILL.md. An agent will follow it, so only add one you trust.")}
         </Text>
       </Box>
     </Screen>

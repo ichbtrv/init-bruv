@@ -13,7 +13,23 @@ import { followChainingHelp, run, tempDir, tempRepo } from "./helpers.ts";
 vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => void vi.unstubAllEnvs());
 
-const answers: Answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers: Answers = {
+  name: "demo",
+  description: "",
+  protected: ["main"],
+  docsChecks: [],
+  docsMaxBytes: 20_000,
+  architectureChecks: false,
+  regressionTests: false,
+  pushChecks: false,
+  ci: false,
+  ciCommands: [],
+  releases: false,
+  githubFiles: [],
+  skills: [],
+  github: false,
+  fill: undefined,
+};
 
 const git = (repo: string, ...args: string[]) => run(repo, "git", args);
 const hooksPath = (repo: string) => git(repo, "config", "core.hooksPath").out.trim();
@@ -82,7 +98,10 @@ describe("hooks in the default hooks folder", () => {
     expect(hooksPath(worktree)).toBe("");
 
     const parent = tempRepo();
-    expect(git(parent, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", repo, "sub").status).toBe(0);
+    expect(
+      git(parent, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", repo, "sub")
+        .status,
+    ).toBe(0);
     write(parent, ".git/modules/sub/hooks/post-merge", "#!/bin/sh\n", 0o755);
     expect(init(join(parent, "sub"))).toContain("(post-merge)");
     expect(hooksPath(join(parent, "sub"))).toBe("");
@@ -104,7 +123,9 @@ describe("hooks in the default hooks folder", () => {
     init(repo);
     write(repo, ".git/hooks/pre-push", "#!/bin/sh\n", 0o755);
     expect(failed(repo)).toEqual([]);
-    expect(doctor(repo).notes).toContainEqual(expect.stringMatching(/\.git\/hooks.*pre-push.*git config --unset core\.hooksPath/s));
+    expect(doctor(repo).notes).toContainEqual(
+      expect.stringMatching(/\.git\/hooks.*pre-push.*git config --unset core\.hooksPath/s),
+    );
     expect(hooksPath(repo)).toBe(".githooks");
   });
 });
@@ -132,43 +153,50 @@ it("a core.hooksPath set for every repo is left alone in a new repo too", () => 
   expect(failed(dir)).toEqual([]);
 });
 
-it.each([".git/hooks", ".husky"])("following the printed lines in %s runs both sets of hooks, each with its full input", (dir) => {
-  const repo = repoWithHistory();
-  if (dir === ".husky") git(repo, "config", "core.hooksPath", dir);
-  const log = join(tempDir(), "log");
-  const input = () => readFileSync(log, "utf8");
-  write(repo, `${dir}/pre-push`, `#!/bin/sh\ncat > '${log}'\n`, 0o755);
-  bareRemote(repo, "before");
-  bareRemote(repo, "after");
-  const refs = ["feat/x", "feat/x:feat/y"];
-  git(repo, "push", "-q", "before", ...refs);
-  const expected = input();
-  expect(expected.trim().split("\n")).toHaveLength(2);
+it.each([".git/hooks", ".husky"])(
+  "following the printed lines in %s runs both sets of hooks, each with its full input",
+  (dir) => {
+    const repo = repoWithHistory();
+    if (dir === ".husky") git(repo, "config", "core.hooksPath", dir);
+    const log = join(tempDir(), "log");
+    const input = () => readFileSync(log, "utf8");
+    write(repo, `${dir}/pre-push`, `#!/bin/sh\ncat > '${log}'\n`, 0o755);
+    bareRemote(repo, "before");
+    bareRemote(repo, "after");
+    const refs = ["feat/x", "feat/x:feat/y"];
+    git(repo, "push", "-q", "before", ...refs);
+    const expected = input();
+    expect(expected.trim().split("\n")).toHaveLength(2);
 
-  const planned = init(repo);
-  expect(failed(repo)[0]?.label).toContain(`${dir}, and they don't call`);
-  followChainingHelp(repo, planned);
-  expect(failed(repo)).toEqual([]);
+    const planned = init(repo);
+    expect(failed(repo)[0]?.label).toContain(`${dir}, and they don't call`);
+    followChainingHelp(repo, planned);
+    expect(failed(repo)).toEqual([]);
 
-  rmSync(log);
-  expect(git(repo, "push", "-q", "after", ...refs)).toEqual({ status: 0, out: "" });
-  expect(input()).toBe(expected);
-  expect(git(repo, "push", "-q", "after", ...refs).status).toBe(0);
-  expect(input()).toBe("");
-  rmSync(log);
-  const toMain = git(repo, "push", "-q", "after", "feat/x:main");
-  expect(toMain.status).not.toBe(0);
-  expect(toMain.out).toContain("'main' is protected");
-  expect(existsSync(log)).toBe(false);
+    rmSync(log);
+    expect(git(repo, "push", "-q", "after", ...refs)).toEqual({ status: 0, out: "" });
+    expect(input()).toBe(expected);
+    expect(git(repo, "push", "-q", "after", ...refs).status).toBe(0);
+    expect(input()).toBe("");
+    rmSync(log);
+    const toMain = git(repo, "push", "-q", "after", "feat/x:main");
+    expect(toMain.status).not.toBe(0);
+    expect(toMain.out).toContain("'main' is protected");
+    expect(existsSync(log)).toBe(false);
 
-  expect(git(repo, "commit", "--allow-empty", "-m", "not conventional").out).toContain("not a conventional commit");
-  write(repo, "key.txt", `AKIA${"A".repeat(16)}\n`);
-  git(repo, "add", "key.txt");
-  expect(git(repo, "commit", "-m", "feat: add key").out).toContain("AWS access key");
-  git(repo, "rm", "-qf", "key.txt");
-  expect(git(repo, "commit", "-q", "--allow-empty", "-m", "feat: even more").status).toBe(0);
+    expect(git(repo, "commit", "--allow-empty", "-m", "not conventional").out).toContain(
+      "not a conventional commit",
+    );
+    write(repo, "key.txt", `AKIA${"A".repeat(16)}\n`);
+    git(repo, "add", "key.txt");
+    expect(git(repo, "commit", "-m", "feat: add key").out).toContain("AWS access key");
+    git(repo, "rm", "-qf", "key.txt");
+    expect(git(repo, "commit", "-q", "--allow-empty", "-m", "feat: even more").status).toBe(0);
 
-  rmSync(join(repo, ".githooks"), { recursive: true });
-  expect(git(repo, "commit", "-q", "--allow-empty", "-m", "a branch without .githooks").status).toBe(0);
-  expect(git(repo, "push", "-q", "after", "feat/x").status).toBe(0);
-});
+    rmSync(join(repo, ".githooks"), { recursive: true });
+    expect(
+      git(repo, "commit", "-q", "--allow-empty", "-m", "a branch without .githooks").status,
+    ).toBe(0);
+    expect(git(repo, "push", "-q", "after", "feat/x").status).toBe(0);
+  },
+);

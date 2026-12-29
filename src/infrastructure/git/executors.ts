@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import type { Executors } from "../../domain/planning/plan.ts";
 import { literalPath } from "../../domain/rules/rules.ts";
 
-const git = (root: string, ...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const git = (root: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8" });
 
 export const gitExecutors = {
   "git-init": ({ branch }, root) => {
@@ -15,12 +16,16 @@ export const gitExecutors = {
     git(root, "config", "--local", key, value);
   },
   "git-commit": ({ paths, deleted = [], message, isFirst }, root) => {
-    if (!paths.length && !deleted.length) throw new Error("a commit has to name its files, or git takes everything that is staged");
+    if (!paths.length && !deleted.length)
+      throw new Error("a commit has to name its files, or git takes everything that is staged");
     const added = paths.map(literalPath);
     const committed = [...added, ...deleted.map(literalPath)];
     try {
       if (added.length) git(root, "add", "-f", "--", ...added);
-      execFileSync("git", ["commit", "-q", "-m", message, "--", ...committed], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+      execFileSync("git", ["commit", "-q", "-m", message, "--", ...committed], {
+        cwd: root,
+        stdio: ["ignore", "inherit", "inherit"],
+      });
     } catch (error) {
       if (!isFirst) git(root, "reset", "-q", "--", ...committed);
       throw error;

@@ -4,15 +4,34 @@ import { REFS_DIR, REFS_README } from "../rules/rules.ts";
 import { sameSource, withoutLogins } from "./same-source.ts";
 
 const REFS_IGNORE = "!*\n";
-export type RefState = { exists: boolean; isGit: boolean; url: string; sourceIsGit: boolean; origin?: string; head?: string; pinned?: string };
+export type RefState = {
+  exists: boolean;
+  isGit: boolean;
+  url: string;
+  sourceIsGit: boolean;
+  origin?: string;
+  head?: string;
+  pinned?: string;
+};
 export type RefsState = Record<string, RefState>;
 
 export type RefOp =
-  | { kind: "clone-remote" | "clone-local"; name: string; source: string; url: string; ref?: string; replaces?: string }
+  | {
+      kind: "clone-remote" | "clone-local";
+      name: string;
+      source: string;
+      url: string;
+      ref?: string;
+      replaces?: string;
+    }
   | { kind: "fetch"; name: string; source: string; url: string; ref?: string }
   | { kind: "copy"; name: string; source: string; url: string };
 
-export type RefResult = { name: string; status: "added" | "updated" | "unchanged" | "failed"; detail?: string };
+export type RefResult = {
+  name: string;
+  status: "added" | "updated" | "unchanged" | "failed";
+  detail?: string;
+};
 
 export function hasOtherSource(st: Pick<RefState, "isGit" | "origin" | "url">) {
   return st.isGit && (st.origin === undefined || !sameSource(st.origin, st.url));
@@ -31,7 +50,8 @@ export function refFiles(refs: Reference[], outdated: string[]) {
   ];
 }
 
-export const previewLine = (action: string, path: string, text = path) => `${action.padEnd(9)}${ownerColumn(ownerOf(path))}${text}`;
+export const previewLine = (action: string, path: string, text = path) =>
+  `${action.padEnd(9)}${ownerColumn(ownerOf(path))}${text}`;
 
 export function planRefs(config: Config, state: RefsState): RefOp[] {
   return config.references.map((ref): RefOp => {
@@ -41,7 +61,11 @@ export function planRefs(config: Config, state: RefsState): RefOp[] {
     const pinned = { ...base, ...(ref.ref && { ref: ref.ref }) };
     if (st.isGit && !hasOtherSource(st)) return { kind: "fetch", ...pinned };
     const replaces = st.isGit ? heldSource(st) : "a folder that is not a clone";
-    return { kind: ref.git === undefined ? "clone-local" : "clone-remote", ...pinned, ...(st.exists && { replaces }) };
+    return {
+      kind: ref.git === undefined ? "clone-local" : "clone-remote",
+      ...pinned,
+      ...(st.exists && { replaces }),
+    };
   });
 }
 
@@ -49,7 +73,13 @@ export function planRefLines(ops: RefOp[]) {
   return ops.map((op) => {
     const ref = op.kind === "copy" ? "" : op.ref ? ` @ ${op.ref}` : "";
     const replaces = "replaces" in op && op.replaces;
-    return withoutLogins(previewLine(replaces ? "replace" : op.kind === "fetch" ? "update" : "add", `${REFS_DIR}/${op.name}`, `${op.name}: ${op.source}${ref}${replaces ? ` (was ${replaces})` : ""}`));
+    return withoutLogins(
+      previewLine(
+        replaces ? "replace" : op.kind === "fetch" ? "update" : "add",
+        `${REFS_DIR}/${op.name}`,
+        `${op.name}: ${op.source}${ref}${replaces ? ` (was ${replaces})` : ""}`,
+      ),
+    );
   });
 }
 
@@ -68,7 +98,10 @@ export function refsReadme(refs: Reference[], outdated: string[] = []) {
     "| --- | --- | --- | --- |",
     ...rows,
     "",
-    ...outdated.flatMap((name) => [`The last sync of \`${name}\` failed. Its copy may be out of date, or come from an earlier source than the one listed.`, ""]),
+    ...outdated.flatMap((name) => [
+      `The last sync of \`${name}\` failed. Its copy may be out of date, or come from an earlier source than the one listed.`,
+      "",
+    ]),
   ].join("\n");
 }
 
@@ -86,8 +119,13 @@ export function referencesSection(refs: Reference[]) {
 /** What syncing would fix, or undefined when the copy is as configured. */
 export function referenceProblem(ref: Reference, st: RefState) {
   if (!st.exists) return "missing";
-  if ((ref.git !== undefined || st.sourceIsGit) && !st.isGit) return "exists but is not a git clone";
-  if (hasOtherSource(st)) return withoutLogins(`cloned from a different source (has ${heldSource(st)}, config has ${st.url})`);
-  if (ref.ref && st.isGit && (!st.pinned || st.head !== st.pinned)) return `not at pinned ref ${ref.ref}`;
+  if ((ref.git !== undefined || st.sourceIsGit) && !st.isGit)
+    return "exists but is not a git clone";
+  if (hasOtherSource(st))
+    return withoutLogins(
+      `cloned from a different source (has ${heldSource(st)}, config has ${st.url})`,
+    );
+  if (ref.ref && st.isGit && (!st.pinned || st.head !== st.pinned))
+    return `not at pinned ref ${ref.ref}`;
   return undefined;
 }

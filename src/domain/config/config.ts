@@ -8,8 +8,31 @@ import { DOCS_CHECKS, type DocsCheck, isDocsCheck } from "../rules/rules.ts";
 export const USER_CONFIG_DIR = "init-bruv";
 export const FORMER_USER_CONFIG_DIR = "ichbtrv-init";
 export const USER_CONFIG_NAMES = ["config.yaml", "config.yml"] as const;
-export const PROJECT_CONFIG_NAMES = [".init-bruv.yaml", ".init-bruv.yml", ".ichbtrv-init.yaml", ".ichbtrv-init.yml"] as const;
-export const CONFIG_KEYS = ["protected", "docsChecks", "docsMaxBytes", "architectureChecks", "regressionTests", "pushChecks", "ci", "ciCommands", "releases", "githubFiles", "skills", "github", "fill", "name", "description", "menuNumbers", "references"] as const;
+export const PROJECT_CONFIG_NAMES = [
+  ".init-bruv.yaml",
+  ".init-bruv.yml",
+  ".ichbtrv-init.yaml",
+  ".ichbtrv-init.yml",
+] as const;
+export const CONFIG_KEYS = [
+  "protected",
+  "docsChecks",
+  "docsMaxBytes",
+  "architectureChecks",
+  "regressionTests",
+  "pushChecks",
+  "ci",
+  "ciCommands",
+  "releases",
+  "githubFiles",
+  "skills",
+  "github",
+  "fill",
+  "name",
+  "description",
+  "menuNumbers",
+  "references",
+] as const;
 export const REFERENCE_KEYS = ["name", "path", "git", "ref", "about"] as const;
 
 export type Reference =
@@ -45,7 +68,10 @@ export function formatConfigError(error: ConfigError) {
   return `${where}: expected ${error.expected}${error.reason ? ` (${error.reason})` : ""}`;
 }
 
-export function parseConfig(text: string, file: string): { layer: ConfigLayer; errors: ConfigError[] } {
+export function parseConfig(
+  text: string,
+  file: string,
+): { layer: ConfigLayer; errors: ConfigError[] } {
   const errors: ConfigError[] = [];
   const layer: ConfigLayer = {};
   const err = (key: string | undefined, expected: string, reason?: string) =>
@@ -75,12 +101,17 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
       continue;
     }
     if (key === "protected") {
-      if (!Array.isArray(value) || value.length === 0 || !value.every((b) => typeof b === "string" && b.trim())) {
+      if (
+        !Array.isArray(value) ||
+        value.length === 0 ||
+        !value.every((b) => typeof b === "string" && b.trim())
+      ) {
         err(key, "a list of branch names");
         continue;
       }
       const invalid = value.flatMap((name: string, i) => (isBranchName(name) ? [] : [{ name, i }]));
-      for (const { name, i } of invalid) err(`${key}[${i}]`, BRANCH_EXPECTED, `${JSON.stringify(name)} isn't one`);
+      for (const { name, i } of invalid)
+        err(`${key}[${i}]`, BRANCH_EXPECTED, `${JSON.stringify(name)} isn't one`);
       if (invalid.length) continue;
       layer.protected = value.map((b: string) => b.trim());
     } else if (key === "docsChecks") {
@@ -99,7 +130,10 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
       const skills = parseSkillList(value, err);
       if (skills) layer.skills = skills;
     } else if (key === "ciCommands") {
-      if (!Array.isArray(value) || !value.every((c) => typeof c === "string" && c.trim() && !c.includes("\n"))) {
+      if (
+        !Array.isArray(value) ||
+        !value.every((c) => typeof c === "string" && c.trim() && !c.includes("\n"))
+      ) {
         err(key, "a list of commands, each on one line");
         continue;
       }
@@ -110,7 +144,15 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
         continue;
       }
       layer.docsMaxBytes = value;
-    } else if (key === "architectureChecks" || key === "regressionTests" || key === "pushChecks" || key === "ci" || key === "releases" || key === "github" || key === "menuNumbers") {
+    } else if (
+      key === "architectureChecks" ||
+      key === "regressionTests" ||
+      key === "pushChecks" ||
+      key === "ci" ||
+      key === "releases" ||
+      key === "github" ||
+      key === "menuNumbers"
+    ) {
       if (typeof value !== "boolean") {
         err(key, "a boolean");
         continue;
@@ -136,7 +178,10 @@ export function parseConfig(text: string, file: string): { layer: ConfigLayer; e
   return { layer, errors };
 }
 
-function parseSkillList(value: unknown, err: (key: string | undefined, expected: string, reason?: string) => void) {
+function parseSkillList(
+  value: unknown,
+  err: (key: string | undefined, expected: string, reason?: string) => void,
+) {
   const expected = `a list of: ${SKILLS.join(", ")}, or a source with a name and a path or git`;
   if (!Array.isArray(value)) return err("skills", expected);
   const skills: Skill[] = [];
@@ -146,13 +191,17 @@ function parseSkillList(value: unknown, err: (key: string | undefined, expected:
     if (!isMapping(raw)) return err(at, expected);
     const read = readSkillSource(raw);
     if (!("skill" in read)) return err(read.key ? `${at}.${read.key}` : at, read.expected);
-    if (skills.some((skill) => typeof skill !== "string" && skill.name === read.skill.name)) return err(`${at}.name`, "a name no other skill in the list has");
+    if (skills.some((skill) => typeof skill !== "string" && skill.name === read.skill.name))
+      return err(`${at}.name`, "a name no other skill in the list has");
     skills.push(read.skill);
   });
   return skills.length === value.length ? skills : undefined;
 }
 
-function parseReferences(value: unknown, err: (key: string | undefined, expected: string, reason?: string) => void) {
+function parseReferences(
+  value: unknown,
+  err: (key: string | undefined, expected: string, reason?: string) => void,
+) {
   if (!Array.isArray(value)) {
     err("references", "a list of reference objects");
     return undefined;
@@ -180,7 +229,11 @@ function parseReferences(value: unknown, err: (key: string | undefined, expected
     } else {
       const first = value.findIndex((other) => isMapping(other) && other.name === name);
       if (first < i) {
-        err(`${at}.name`, "a name no other reference in the file has", `${name} is already the name of references[${first}]`);
+        err(
+          `${at}.name`,
+          "a name no other reference in the file has",
+          `${name} is already the name of references[${first}]`,
+        );
         itemOk = false;
       }
     }
@@ -226,7 +279,8 @@ export function mergeConfigs(layers: ConfigLayer[]): Config {
     if (layer.protected !== undefined) config.protected = layer.protected;
     if (layer.docsChecks !== undefined) config.docsChecks = layer.docsChecks;
     if (layer.docsMaxBytes !== undefined) config.docsMaxBytes = layer.docsMaxBytes;
-    if (layer.architectureChecks !== undefined) config.architectureChecks = layer.architectureChecks;
+    if (layer.architectureChecks !== undefined)
+      config.architectureChecks = layer.architectureChecks;
     if (layer.regressionTests !== undefined) config.regressionTests = layer.regressionTests;
     if (layer.pushChecks !== undefined) config.pushChecks = layer.pushChecks;
     if (layer.ci !== undefined) config.ci = layer.ci;
@@ -248,7 +302,10 @@ export function mergeConfigs(layers: ConfigLayer[]): Config {
   return config;
 }
 
-export function loadConfig(files: { file: string; text: string }[]): { config: Config; errors: ConfigError[] } {
+export function loadConfig(files: { file: string; text: string }[]): {
+  config: Config;
+  errors: ConfigError[];
+} {
   const errors: ConfigError[] = [];
   const layers: ConfigLayer[] = [];
   for (const { file, text } of files) {

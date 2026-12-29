@@ -1,8 +1,8 @@
 {
   "invariant": "A skill from outside never copies files a symlink leads to.",
   "file": "src/infrastructure/filesystem/skill-files.ts",
-  "find": "if (entry.isSymbolicLink()) throw",
-  "replace": "if (false) throw",
+  "find": "if (entry.isSymbolicLink())",
+  "replace": "if (false)",
   "test": "test/project-skills.test.ts",
   "filter": "refuses a source that could bring in files from outside the skill"
 }

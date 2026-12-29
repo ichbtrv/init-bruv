@@ -20,15 +20,32 @@ type Props = {
   runSync: () => string;
   onBack: () => void;
 };
-type Mode = { kind: "list" } | { kind: "form"; entry: Entry | undefined } | { kind: "leave" } | { kind: "save-to-sync" } | { kind: "sync" };
+type Mode =
+  | { kind: "list" }
+  | { kind: "form"; entry: Entry | undefined }
+  | { kind: "leave" }
+  | { kind: "save-to-sync" }
+  | { kind: "sync" };
 
 const ACTIONS = ["+ Add a reference", "Sync now"];
 
-export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readStatus, runSync, onBack }: Props) {
+export function ReferencesScreen({
+  session,
+  focus,
+  fromConfig,
+  colorDepth,
+  readStatus,
+  runSync,
+  onBack,
+}: Props) {
   const { sources, draft, changed, dryRun } = session;
-  const entries = SCOPES.flatMap((scope) => (draft[scope].references ?? []).map((reference): Entry => ({ scope, reference })));
+  const entries = SCOPES.flatMap((scope) =>
+    (draft[scope].references ?? []).map((reference): Entry => ({ scope, reference })),
+  );
   const [selected, setSelected] = useState(() => {
-    const at = entries.findIndex(({ scope, reference }) => scope === focus.scope && reference.name === focus.name);
+    const at = entries.findIndex(
+      ({ scope, reference }) => scope === focus.scope && reference.name === focus.name,
+    );
     return at >= 0 ? at : focus.name === undefined && entries.length ? 0 : entries.length;
   });
   const [mode, setMode] = useState<Mode>({ kind: "list" });
@@ -46,8 +63,12 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
   const entry = entries[row];
   const list = () => setMode({ kind: "list" });
 
-  const blocked = (scope: Scope) => (sources[scope].errors.length ? `${sources[scope].file} has errors. Fix them by hand first.` : undefined);
-  const sync = () => (changed.length && !dryRun ? setMode({ kind: "save-to-sync" }) : setMode({ kind: "sync" }));
+  const blocked = (scope: Scope) =>
+    sources[scope].errors.length
+      ? `${sources[scope].file} has errors. Fix them by hand first.`
+      : undefined;
+  const sync = () =>
+    changed.length && !dryRun ? setMode({ kind: "save-to-sync" }) : setMode({ kind: "sync" });
   const saveThen = (next: () => void) => {
     const result = session.save();
     if (!result.bad) return next();
@@ -59,14 +80,19 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
     (input, key) => {
       if (key.upArrow || input === "k") return setSelected((row + rowCount - 1) % rowCount);
       if (key.downArrow || input === "j") return setSelected((row + 1) % rowCount);
-      if (key.escape || input === "q") return changed.length && !dryRun && !fromConfig ? setMode({ kind: "leave" }) : onBack();
+      if (key.escape || input === "q")
+        return changed.length && !dryRun && !fromConfig ? setMode({ kind: "leave" }) : onBack();
       if (input === "s") return setStatus(session.save());
       if (input === "y") return sync();
       if (input === "a") return setMode({ kind: "form", entry: undefined });
       if (input === "x" && entry) {
         const problem = blocked(entry.scope);
         if (problem) return setStatus({ text: problem, bad: true });
-        session.update({ [entry.scope]: setReferences(draft[entry.scope], (refs) => refs.filter((r) => r !== entry.reference)) });
+        session.update({
+          [entry.scope]: setReferences(draft[entry.scope], (refs) =>
+            refs.filter((r) => r !== entry.reference),
+          ),
+        });
         setStatus({ text: `Removed ${entry.reference.name}. Save to keep it that way.` });
       }
       if (!key.return && input !== " ") return;
@@ -82,7 +108,15 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
       setSyncs((n) => n + 1);
       list();
     };
-    return <Report title={`Sync references${dryRun ? "  (dry run)" : ""}`} busy="Syncing…" colorDepth={colorDepth} load={runSync} onBack={done} />;
+    return (
+      <Report
+        title={`Sync references${dryRun ? "  (dry run)" : ""}`}
+        busy="Syncing…"
+        colorDepth={colorDepth}
+        load={runSync}
+        onBack={done}
+      />
+    );
   }
   if (mode.kind === "form") {
     const old = mode.entry;
@@ -92,16 +126,30 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
         scope={old?.scope ?? focus.scope}
         colorDepth={colorDepth}
         check={(scope, name) => {
-          const taken = entries.some((e) => e.reference !== old?.reference && e.scope === scope && e.reference.name === name);
-          return blocked(scope) ?? (old && blocked(old.scope)) ?? (taken ? `${SCOPE_LABELS[scope]} already has a reference named ${name}` : undefined);
+          const taken = entries.some(
+            (e) => e.reference !== old?.reference && e.scope === scope && e.reference.name === name,
+          );
+          return (
+            blocked(scope) ??
+            (old && blocked(old.scope)) ??
+            (taken ? `${SCOPE_LABELS[scope]} already has a reference named ${name}` : undefined)
+          );
         }}
         onCancel={list}
         onDone={(scope, next) => {
           if (old?.scope === scope) {
-            session.update({ [scope]: setReferences(draft[scope], (refs) => refs.map((r) => (r === old.reference ? next : r))) });
+            session.update({
+              [scope]: setReferences(draft[scope], (refs) =>
+                refs.map((r) => (r === old.reference ? next : r)),
+              ),
+            });
           } else {
             session.update({
-              ...(old && { [old.scope]: setReferences(draft[old.scope], (refs) => refs.filter((r) => r !== old.reference)) }),
+              ...(old && {
+                [old.scope]: setReferences(draft[old.scope], (refs) =>
+                  refs.filter((r) => r !== old.reference),
+                ),
+              }),
               [scope]: setReferences(draft[scope], (refs) => [...refs, next]),
             });
           }
@@ -113,7 +161,9 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
   }
 
   const describe = ({ scope, reference }: Entry) =>
-    scope === "user" && draft.project.references?.some((r) => r.name === reference.name) ? "replaced by project" : (statuses[reference.name] ?? "");
+    scope === "user" && draft.project.references?.some((r) => r.name === reference.name)
+      ? "replaced by project"
+      : (statuses[reference.name] ?? "");
   const rows = [
     ...entries.map(({ scope, reference }, i) => (
       <Box key={`${scope}-${reference.name}`}>
@@ -160,9 +210,18 @@ export function ReferencesScreen({ session, focus, fromConfig, colorDepth, readS
           {entry?.reference.about ?? " "}
         </Text>
         {mode.kind === "leave" ? (
-          <SavePrompt question="Save your changes?" onSave={() => saveThen(onBack)} onDiscard={onBack} onCancel={list} />
+          <SavePrompt
+            question="Save your changes?"
+            onSave={() => saveThen(onBack)}
+            onDiscard={onBack}
+            onCancel={list}
+          />
         ) : mode.kind === "save-to-sync" ? (
-          <SavePrompt question="Syncing uses the saved config. Save and sync?" onSave={() => saveThen(() => setMode({ kind: "sync" }))} onCancel={list} />
+          <SavePrompt
+            question="Syncing uses the saved config. Save and sync?"
+            onSave={() => saveThen(() => setMode({ kind: "sync" }))}
+            onCancel={list}
+          />
         ) : (
           <Text color={status?.bad ? "red" : "green"} wrap="truncate">
             {status?.text ?? " "}

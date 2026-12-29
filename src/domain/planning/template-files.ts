@@ -1,5 +1,17 @@
-import { ARCHITECTURE_RULES_PATH, HOOKS_DIR, MANAGED_SCRIPTS, RELEASE_SCRIPT_PATH, RELEASE_WORKFLOW_PATH, SAFETY_README_PATH } from "../rules/rules.ts";
-import { GITHUB_FILE_PATHS, GITHUB_FILES, type GithubFile, LABELS_WORKFLOW_PATH } from "./github-files.ts";
+import {
+  ARCHITECTURE_RULES_PATH,
+  HOOKS_DIR,
+  MANAGED_SCRIPTS,
+  RELEASE_SCRIPT_PATH,
+  RELEASE_WORKFLOW_PATH,
+  SAFETY_README_PATH,
+} from "../rules/rules.ts";
+import {
+  GITHUB_FILE_PATHS,
+  GITHUB_FILES,
+  type GithubFile,
+  LABELS_WORKFLOW_PATH,
+} from "./github-files.ts";
 import type { ShippedSkill } from "./skills.ts";
 
 type TemplateFile = { path: string; body: string };

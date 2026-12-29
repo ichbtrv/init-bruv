@@ -10,7 +10,9 @@ export function takeSnapshot(root: string): Snapshot {
   const staged = readStaged(root);
   return {
     branch: currentBranch(root),
-    tips: `${git(root, ["rev-parse", "-q", "--verify", "HEAD"]) ?? ""}\n${git(root, ["for-each-ref", "--format=%(objectname)", "refs/heads"]) ?? ""}`.split("\n").filter(Boolean),
+    tips: `${git(root, ["rev-parse", "-q", "--verify", "HEAD"]) ?? ""}\n${git(root, ["for-each-ref", "--format=%(objectname)", "refs/heads"]) ?? ""}`
+      .split("\n")
+      .filter(Boolean),
     files,
     unseen: [...ignoredPaths(root), ...nestedRepos],
     staged: staged.filter(({ mode }) => !/^0+$/.test(mode)),
@@ -37,13 +39,24 @@ function readWorktree(root: string) {
     const isNestedRepo = (path: string) => path.endsWith("/");
     const untracked = others.filter((path) => !isNestedRepo(path));
     const edited = [...changedPaths(root, [], env), ...untracked];
-    gitList(root, ["update-index", "--info-only", "--add", "--remove", "--replace", "-z", "--stdin"], { env, input: edited.map((path) => `${path}\0`).join("") });
-    const entries = gitList(root, ["ls-files", "--stage", "-z"], { env }).map((entry) => [entry.slice(entry.indexOf("\t") + 1), entry.slice(0, entry.indexOf("\t"))] as const);
-    const isSubmodule = ([, modeAndOid]: readonly [string, string]) => modeAndOid.startsWith("160000 ");
+    gitList(
+      root,
+      ["update-index", "--info-only", "--add", "--remove", "--replace", "-z", "--stdin"],
+      { env, input: edited.map((path) => `${path}\0`).join("") },
+    );
+    const entries = gitList(root, ["ls-files", "--stage", "-z"], { env }).map(
+      (entry) =>
+        [entry.slice(entry.indexOf("\t") + 1), entry.slice(0, entry.indexOf("\t"))] as const,
+    );
+    const isSubmodule = ([, modeAndOid]: readonly [string, string]) =>
+      modeAndOid.startsWith("160000 ");
     return {
       files: new Map(entries.filter((entry) => !isSubmodule(entry))),
       edited,
-      nestedRepos: [...others.filter(isNestedRepo), ...entries.filter(isSubmodule).map(([path]) => `${path}/`)],
+      nestedRepos: [
+        ...others.filter(isNestedRepo),
+        ...entries.filter(isSubmodule).map(([path]) => `${path}/`),
+      ],
     };
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -52,8 +65,18 @@ function readWorktree(root: string) {
 
 function ignoredPaths(root: string) {
   const ignored = "!! ";
-  const status = gitList(root, ["--no-optional-locks", "status", "--porcelain", "--no-renames", "--untracked-files=all", "--ignored=matching", "-z"]);
-  return status.filter((entry) => entry.startsWith(ignored)).map((entry) => entry.slice(ignored.length));
+  const status = gitList(root, [
+    "--no-optional-locks",
+    "status",
+    "--porcelain",
+    "--no-renames",
+    "--untracked-files=all",
+    "--ignored=matching",
+    "-z",
+  ]);
+  return status
+    .filter((entry) => entry.startsWith(ignored))
+    .map((entry) => entry.slice(ignored.length));
 }
 
 function readStaged(root: string): StagedEntry[] {
@@ -66,6 +89,15 @@ function readStaged(root: string): StagedEntry[] {
 
 function commitsSince(root: string, tips: string[]) {
   const head = git(root, ["rev-parse", "-q", "--verify", "HEAD"]);
-  const log = git(root, ["log", "-n", "10", "--format=%h %s", "--branches", ...(head ? [head] : []), "--not", ...tips]);
+  const log = git(root, [
+    "log",
+    "-n",
+    "10",
+    "--format=%h %s",
+    "--branches",
+    ...(head ? [head] : []),
+    "--not",
+    ...tips,
+  ]);
   return log ? log.split("\n") : [];
 }

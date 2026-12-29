@@ -8,10 +8,19 @@ const FLAG_ROWS = 4;
 export function useBodyRows(minBody: number) {
   const { rows } = useWindowSize();
   const free = rows - 6;
-  return { flags: free - FLAG_ROWS >= minBody, body: Math.max(3, free - FLAG_ROWS >= minBody ? free - FLAG_ROWS : free) };
+  return {
+    flags: free - FLAG_ROWS >= minBody,
+    body: Math.max(3, free - FLAG_ROWS >= minBody ? free - FLAG_ROWS : free),
+  };
 }
 
-type Props = { title: ReactNode; keys: string; colorDepth: number; flags: boolean; children: ReactNode };
+type Props = {
+  title: ReactNode;
+  keys: string;
+  colorDepth: number;
+  flags: boolean;
+  children: ReactNode;
+};
 
 export function Screen({ title, keys, colorDepth, flags, children }: Props) {
   const { columns, rows } = useWindowSize();

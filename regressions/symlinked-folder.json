@@ -1,8 +1,8 @@
 {
   "invariant": "A write into a project never follows a symlink that could lead outside it.",
   "file": "src/infrastructure/filesystem/safe-files.ts",
-  "find": "if (link) throw",
-  "replace": "if (false) throw",
+  "find": "if (link)",
+  "replace": "if (false)",
   "test": "test/safe-files.test.ts",
   "filter": "never writes through a symlinked folder or file"
 }
