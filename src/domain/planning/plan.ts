@@ -22,6 +22,7 @@ import {
   MAX_SUBJECT,
   RUN_CHECKS,
   SAFETY_README_PATH,
+  SETUP_BRANCH,
   setupCommitParagraphs,
 } from "../rules/rules.ts";
 import type { Agent } from "./agents.ts";
@@ -56,7 +57,7 @@ export type Answers = {
   github: boolean;
   fill: Agent | undefined;
   context?: string;
-  commit?: { message: string };
+  commit?: { message: string; newBranch?: boolean };
 };
 
 type PlannedFile = {
@@ -82,6 +83,7 @@ export type Operation =
       kind: "git-commit";
       owner: RepoOwner;
       branch: string;
+      newBranchFrom?: string;
       isFirst: boolean;
       head: string | undefined;
       paths: string[];
@@ -360,11 +362,45 @@ function planGithubRepo(
   return ops;
 }
 
+export function setupCommitTarget(
+  { headBranch }: Pick<RepoState, "headBranch">,
+  answers: Pick<Answers, "protected" | "commit">,
+): { branch: string; newBranchFrom?: string } | undefined {
+  if (headBranch === undefined) return undefined;
+  return answers.commit?.newBranch && answers.protected.includes(headBranch)
+    ? { branch: SETUP_BRANCH, newBranchFrom: headBranch }
+    : { branch: headBranch };
+}
+
+function newBranchConflicts(branches: string[], protectedBranches: string[]) {
+  const orSwitch = "or switch to an unprotected branch.";
+  if (protectedBranches.includes(SETUP_BRANCH))
+    return [
+      `The new branch ${SETUP_BRANCH} would be protected too. Take it off that list, ${orSwitch}`,
+    ];
+  if (branches.includes(SETUP_BRANCH))
+    return [
+      `The branch ${SETUP_BRANCH} already exists, and may hold work of yours. Merge and delete it, ${orSwitch}`,
+    ];
+  return branches
+    .filter((branch) => {
+      const name = branch.toLowerCase();
+      return withParents(SETUP_BRANCH).includes(name) || withParents(name).includes(SETUP_BRANCH);
+    })
+    .map(
+      (branch) =>
+        `The new branch ${SETUP_BRANCH} would clash with your branch ${branch}. Rename yours, ${orSwitch}`,
+    );
+}
+
 function commitConflictsOf(
-  { headBranch, partialCommitBlockedBy }: Pick<RepoState, "headBranch" | "partialCommitBlockedBy">,
-  protectedBranches: string[],
+  state: Pick<RepoState, "headBranch" | "branches" | "partialCommitBlockedBy">,
+  answers: Pick<Answers, "protected" | "commit">,
 ) {
-  const switchBranch = "Switch to another branch first: git switch -c chore/init-bruv";
+  const { headBranch, branches, partialCommitBlockedBy } = state;
+  const { protected: protectedBranches } = answers;
+  const switchCommand = `git switch -c ${SETUP_BRANCH}`;
+  const createsBranch = setupCommitTarget(state, answers)?.newBranchFrom !== undefined;
   return [
     ...(partialCommitBlockedBy
       ? [
@@ -372,10 +408,15 @@ function commitConflictsOf(
         ]
       : []),
     ...(headBranch === undefined && !partialCommitBlockedBy
-      ? [`HEAD is detached, so the commit would be on no branch. ${switchBranch}`]
+      ? [
+          `HEAD is detached, so the commit would be on no branch. Switch to another branch first: ${switchCommand}`,
+        ]
       : []),
-    ...(headBranch !== undefined && protectedBranches.includes(headBranch)
-      ? [`${headBranch} is a protected branch. ${switchBranch}`]
+    ...(createsBranch ? newBranchConflicts(branches, protectedBranches) : []),
+    ...(!createsBranch && headBranch !== undefined && protectedBranches.includes(headBranch)
+      ? [
+          `${headBranch} is a protected branch. Add --commit-branch to commit on a new branch, or switch to another one first: ${switchCommand}`,
+        ]
       : []),
   ];
 }
@@ -441,8 +482,12 @@ export function plan(
   const commitsFirst = unborn && toCommit.length > 0;
   const commitsOnRequest =
     !unborn && answers.commit !== undefined && (toCommit.length > 0 || answers.fill !== undefined);
-  const commitConflicts = commitsOnRequest ? commitConflictsOf(state, answers.protected) : [];
-  const commitBranch = commitsFirst ? branch : commitsOnRequest ? state.headBranch : undefined;
+  const commitConflicts = commitsOnRequest ? commitConflictsOf(state, answers) : [];
+  const commitTarget = commitsFirst
+    ? { branch }
+    : commitsOnRequest
+      ? setupCommitTarget(state, answers)
+      : undefined;
   const scriptsStagedDifferently = commitsFirst
     ? unchangedScripts.filter((path) => state.unstagedScripts.has(path))
     : [];
@@ -464,12 +509,12 @@ export function plan(
       interactive,
       ...(context && { context }),
     });
-  if (commitBranch !== undefined) {
+  if (commitTarget) {
     const message = answers.commit?.message ?? INIT_COMMIT_MESSAGE;
     ops.push({
       kind: "git-commit",
       owner: REPO_OWNER,
-      branch: commitBranch,
+      ...commitTarget,
       isFirst: commitsFirst,
       head: state.headCommit,
       paths: toCommit,

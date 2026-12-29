@@ -32,6 +32,7 @@ const state = (overrides: Partial<RepoState> = {}): RepoState => ({
   hasCommits: true,
   headBranch: "feat/x",
   headCommit: "c0ffee",
+  branches: [],
   partialCommitBlockedBy: undefined,
   existing: new Set(),
   linksAllSkills: false,
@@ -484,6 +485,51 @@ describe("plan", () => {
       expect.stringContaining(reason),
     ]);
     expect(conflicts({})).toEqual([]);
+  });
+
+  it("plans a new branch only on a protected branch, and only when allowed", () => {
+    const target = (headBranch: string, newBranch: boolean) =>
+      plan(state({ headBranch, branches: ["main", "feat/x", "chores", "chore/init-bruv-2"] }), {
+        ...answers,
+        commit: { message: "chore: set up", newBranch },
+      }).find((op) => op.kind === "git-commit");
+    expect(target("main", true)).toMatchObject({
+      branch: "chore/init-bruv",
+      newBranchFrom: "main",
+      head: "c0ffee",
+    });
+    for (const commit of [target("feat/x", true), target("feat/x", false)]) {
+      expect(commit).toMatchObject({ branch: "feat/x" });
+      expect(commit).not.toHaveProperty("newBranchFrom");
+    }
+  });
+
+  it.each<[string, Partial<RepoState>, Partial<Answers>, string]>([
+    ["exists", { branches: ["main", "chore/init-bruv"] }, {}, "chore/init-bruv already exists"],
+    ["clashes with a parent", { branches: ["chore"] }, {}, "clash with your branch chore."],
+    [
+      "clashes with a child",
+      { branches: ["chore/init-bruv/a"] },
+      {},
+      "clash with your branch chore/init-bruv/a.",
+    ],
+    [
+      "differs from a branch only in case",
+      { branches: ["Chore/init-bruv"] },
+      {},
+      "clash with your branch Chore/init-bruv.",
+    ],
+    ["is protected", {}, { protected: ["main", "chore/init-bruv"] }, "would be protected too"],
+    ["would start during a merge", { partialCommitBlockedBy: "merge" }, {}, "A merge is in"],
+    ["would start from a detached HEAD", { headBranch: undefined }, {}, "HEAD is detached"],
+  ])("stops when the new branch %s", (_, repo, changed, reason) => {
+    const commit = { message: "chore: set up", newBranch: true };
+    const { commitConflicts } = planFor(
+      state({ headBranch: "main", ...repo }),
+      { ...answers, ...changed, commit },
+      { interactive: false, templates },
+    );
+    expect(commitConflicts).toEqual([expect.stringContaining(reason)]);
   });
 
   it("commits what it wrote as the first commit on the main protected branch of an empty repo", () => {

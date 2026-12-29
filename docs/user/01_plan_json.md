@@ -15,10 +15,13 @@ related:
 | `notes` | what the plan warns about |
 | `linkConflicts` | symlinks `init` would have to write through; a run stops unless this is empty |
 | `stagedConflicts` | files with staged changes in the way; a run stops unless this is empty |
-| `commitConflicts` | why `--commit` can't commit here, such as a protected branch; a run stops unless this is empty |
+| `commitConflicts` | why `--commit` can't commit here, such as a protected branch, or a `chore/init-bruv` that already exists; a run stops unless this is empty |
 
 `create` and `update` carry a `sha256` instead of the content; `skip` has a `reason`. The exit code is `0` whenever there is a plan, conflicts included. Otherwise the error is on stderr and stdout is empty.
 
 The same repo, config, flags and version give the same JSON. So it never asks GitHub for a description (pass `--description` if a real run would), and it fails if a chosen skill can't be read. A repo without a name in `package.json` or config uses its folder's name. Logins in URLs are left out.
 
-The full format, with what each `kind` holds, is in [ADR 0004](../internals/adr/0004-print-the-plan-as-json.md). One kind is newer: `github-labels`, with the repo's name as `target` and the label names in `labels`.
+The full format, with what each `kind` holds, is in [ADR 0004](../internals/adr/0004-print-the-plan-as-json.md). Newer than that page:
+
+- The kind `github-labels`, with the repo's name as `target` and the label names in `labels`.
+- `newBranchFrom` on a `git-commit`: the branch you are on, when the commit goes on a new branch. `target` is that new branch.

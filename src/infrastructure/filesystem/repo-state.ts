@@ -14,6 +14,7 @@ import {
   hasCommits,
   headCommit,
   isGitRepoAt,
+  localBranches,
   partialCommitBlocker,
 } from "../git/git.ts";
 import { readDefaultHooks, readHooksPath } from "../git/hooks.ts";
@@ -40,6 +41,7 @@ export function readRepoState(
     hasCommits: isGitRepo && hasCommits(root),
     headBranch: isGitRepo ? currentBranch(root) : undefined,
     headCommit: isGitRepo ? headCommit(root) : undefined,
+    branches: isGitRepo ? localBranches(root) : [],
     partialCommitBlockedBy: isGitRepo ? partialCommitBlocker(root) : undefined,
     existing: new Set([
       ...INSPECTED_PATHS.filter((p) => existsSync(join(root, p))),

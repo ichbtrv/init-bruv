@@ -29,6 +29,7 @@ import {
 } from "./domain/config/config-edit.ts";
 import { formatConfigError, mergeConfigs } from "./domain/config/config.ts";
 import type { Answers } from "./domain/planning/plan.ts";
+import { SETUP_BRANCH } from "./domain/rules/rules.ts";
 import { App } from "./ui/App.tsx";
 
 const cli = meow(
@@ -79,6 +80,8 @@ const cli = meow(
     --commit                    Also commit the setup in a repo that already has commits, on the current
                                 branch. Stops first if that branch is protected. A repo without commits
                                 always gets its first commit
+    --commit-branch             If the current branch is protected, commit on a new branch instead of
+                                stopping: ${SETUP_BRANCH} (needs --commit)
     --commit-message <text>     Message of the commit init makes (needs --commit; default:
                                 "chore: initialize agent docs and git rules")
     --yes                       No prompts; use defaults and flags
@@ -122,6 +125,7 @@ const cli = meow(
       context: { type: "string" },
       commit: { type: "boolean" },
       commitMessage: { type: "string" },
+      commitBranch: { type: "boolean" },
       yes: { type: "boolean" },
       dryRun: { type: "boolean" },
       json: { type: "boolean" },

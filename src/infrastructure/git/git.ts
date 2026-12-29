@@ -65,6 +65,10 @@ export const changedPaths = (root: string, args: string[], env?: Record<string, 
 export const hasCommits = (root: string) =>
   git(root, ["rev-parse", "-q", "--verify", "HEAD"]) !== undefined ||
   Boolean(git(root, ["for-each-ref", "--count=1", "refs/heads"]));
+export const localBranches = (root: string) =>
+  (git(root, ["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"]) ?? "")
+    .split("\n")
+    .filter(Boolean);
 export const currentBranch = (root: string) =>
   git(root, ["symbolic-ref", "--short", "-q", "HEAD"]) || undefined;
 export const headCommit = (root: string) =>

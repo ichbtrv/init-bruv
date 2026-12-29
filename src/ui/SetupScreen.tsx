@@ -3,13 +3,13 @@ import { type ReactNode, useState } from "react";
 import type { Setup } from "../application/setup/lifecycle.ts";
 import { addsWorkflow, GITHUB_FILES } from "../domain/planning/github-files.ts";
 import type { AnswerKey } from "../domain/planning/inputs.ts";
-import { type Answers, isCiOff, plan } from "../domain/planning/plan.ts";
+import { type Answers, isCiOff, plan, setupCommitTarget } from "../domain/planning/plan.ts";
 import { type OutsideSkill, type SkillRequest, SKILLS } from "../domain/planning/skills.ts";
 import { planCounts, type PlanLine, planLines, planProblem } from "../domain/planning/summary.ts";
 import { wrap } from "../domain/planning/wrap.ts";
 import { parseBranches } from "../domain/rules/branches.ts";
 import { ownerColumn } from "../domain/rules/ownership.ts";
-import { RELEASE_WORKFLOW_PATH } from "../domain/rules/rules.ts";
+import { INIT_COMMIT_MESSAGE, RELEASE_WORKFLOW_PATH } from "../domain/rules/rules.ts";
 import type { Status } from "./config-session.ts";
 import { isList, ListPicker } from "./ListPicker.tsx";
 import { Screen, useBodyRows } from "./Screen.tsx";
@@ -90,6 +90,11 @@ const FIELDS: readonly Field[] = [
     help: "Create a private GitHub repo of the same name as origin.",
   },
   {
+    key: "commit",
+    label: "Commit the setup",
+    help: "Commit the files init writes and the agent changes. If not, the report prints the commands.",
+  },
+  {
     key: "fill",
     label: "Agent for the docs",
     help: "Opens this agent to fill the docs from the code with you. Setup finishes when you quit it.",
@@ -133,10 +138,19 @@ export function SetupScreen({ setup, dryRun, colorDepth, loadSkill, onDone, onBa
       (key !== "ciCommands" || answers.pushChecks || (answers.ci && !state.ciWorkflow)) &&
       (key !== "releases" || !state.existing.has(RELEASE_WORKFLOW_PATH)) &&
       (key !== "github" || !state.hasOrigin) &&
+      (key !== "commit" || state.hasCommits) &&
       (key !== "fill" || agentChoices.length > 1) &&
       (key !== "context" || answers.fill),
   );
   const field = fields[selected];
+  const commitIfChosen = {
+    message: setup.answers.commit?.message ?? INIT_COMMIT_MESSAGE,
+    newBranch: true,
+  };
+  const commitTarget = setupCommitTarget(state, {
+    ...answers,
+    commit: answers.commit ?? commitIfChosen,
+  });
   const planned = plan(state, answers, { interactive: true, config, templates: setup.templates });
   const problem = planProblem(planned);
   const lines: PlanLine[] = [
@@ -159,6 +173,10 @@ export function SetupScreen({ setup, dryRun, colorDepth, loadSkill, onDone, onBa
       key === "github"
     )
       return change(key, () => setAnswers((a) => ({ ...a, [key]: !a[key] })));
+    if (key === "commit")
+      return change(key, () =>
+        setAnswers((a) => ({ ...a, commit: a.commit ? undefined : commitIfChosen })),
+      );
     const step = back ? agentChoices.length - 1 : 1;
     change(key, () =>
       setAnswers((a) => ({
@@ -310,6 +328,13 @@ export function SetupScreen({ setup, dryRun, colorDepth, loadSkill, onDone, onBa
               {agentChoices
                 .map((agent) => `${agent === answers.fill ? "●" : "○"} ${agent ?? "none"}`)
                 .join("   ")}
+            </Text>
+          ) : key === "commit" ? (
+            <Text wrap="truncate">
+              {answers.commit ? "● yes" : "○ yes"}
+              {commitTarget &&
+                `, on ${commitTarget.newBranchFrom === undefined ? "" : "the new branch "}${commitTarget.branch}`}
+              {answers.commit ? "   ○ no" : "   ● no"}
             </Text>
           ) : (
             <Text>{answers[key] ? "● yes   ○ no" : "○ yes   ● no"}</Text>

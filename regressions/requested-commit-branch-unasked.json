@@ -1,0 +1,8 @@
+{
+  "invariant": "--commit alone never creates a branch.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "answers.commit?.newBranch && ",
+  "replace": "answers.commit && ",
+  "test": "test/plan.test.ts",
+  "filter": "stops a requested commit on a protected branch"
+}

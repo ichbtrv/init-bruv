@@ -30,7 +30,7 @@ Shared vocabulary for init-bruv, a personal CLI that prepares a repository for w
 - **Regression** — a deliberate bug listed in `regressions/`, applied in memory to prove that a test catches it. _Avoid:_ safety bug, mutation, known bug.
 - **Template** — a file the CLI writes into a target project, kept in one folder of this repo. _Avoid:_ scaffold, boilerplate.
 - **Init commit** — the root commit of a repo that had no commits, on the main protected branch, holding the files `init` wrote and any the agent created during `--fill`. `init` makes it, after the agent exits. _Avoid:_ initial commit on a feature branch.
-- **Setup commit** — the commit `--commit` asks for in a repo with history, holding the files `init` wrote and those the agent changed. _Avoid:_ init commit, which is the root commit.
+- **Setup commit** — the commit that `--commit` or the setup page asks for in a repo with history, holding the files `init` wrote and those the agent changed. With `--commit-branch` it goes on a new branch if the current one is protected. _Avoid:_ init commit, which is the root commit.
 - **Finalize** — the step after the agent that works out what changed, commits it or suggests how, and creates the GitHub repo and its labels. _Avoid:_ hand-off, cleanup.
 - **fill-docs skill** — the agent instructions `init` writes to `.agents/skills/fill-docs/` for replacing every `TODO(maintainer)` from the code; `--fill` starts an agent with it. _Avoid:_ doc generator.
 - **Skill** — a procedure an agent follows for a recurring job, in `.agents/skills/<name>/` linked from `.claude/skills/`; it holds no rule that AGENTS.md or the docs don't. _Avoid:_ prompt, command.

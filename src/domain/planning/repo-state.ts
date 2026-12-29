@@ -15,6 +15,7 @@ export type RepoState = {
   hasCommits: boolean;
   headBranch: string | undefined;
   headCommit: string | undefined;
+  branches: string[];
   partialCommitBlockedBy: "merge" | "cherry-pick" | undefined;
   existing: ReadonlySet<string>;
   linksAllSkills: boolean;

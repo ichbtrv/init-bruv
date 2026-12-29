@@ -26,7 +26,7 @@ repo ──┘
 3. **Review.** The setup page shows the whole plan, `git init` included, and nothing is written before the developer confirms it. A headless run prints the plan and follows its flags, so only it needs `--git-init`.
 4. **Apply.** The plan is made again first, and if it differs from the reviewed one, nothing is written. Each operation runs in order, before the agent starts. The commit, the GitHub repo and its labels wait for Finalize.
 5. **Agent.** If one is chosen, the CLI records the files, starts it and waits until it exits.
-6. **Finalize.** Compares the files with that record, makes the init commit or the one `--commit` asks for ([ADR 0022](./adr/0022-commit-setup-on-request.md)), or prepares a suggested one, and creates the GitHub repo. With CI off, it then creates the labels of new issue templates there, or the report prints the commands ([ADR 0020](./adr/0020-create-labels-without-a-workflow.md)).
+6. **Finalize.** Compares the files with that record, makes the init commit or the one the developer asks for ([ADR 0022](./adr/0022-commit-setup-on-request.md)), on a new branch if the plan has one ([ADR 0025](./adr/0025-commit-on-a-new-branch.md)), or prepares a suggested one, and creates the GitHub repo. With CI off, it then creates the labels of new issue templates there, or the report prints the commands ([ADR 0020](./adr/0020-create-labels-without-a-workflow.md)).
 7. **Report.** Lists what was written, skipped, committed and left over, and what failed. After an agent, `doctor` runs too.
 
 The CLI applies the plan after Ink exits, and prints it first, because the alternate screen leaves nothing in the scrollback.

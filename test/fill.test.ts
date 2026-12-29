@@ -15,6 +15,11 @@ describe("agentCommand", () => {
       { branch: "feat/x", isFirst: false },
       "it commits the setup on feat/x",
     ],
+    [
+      "a repo with history and --commit-branch",
+      { branch: "chore/init-bruv", newBranchFrom: "main", isFirst: false },
+      "it creates the branch chore/init-bruv and commits the setup on it",
+    ],
     ["a repo with history", undefined, "it shows the developer a command"],
   ])("tells an interactive agent in %s to leave the commit to init-bruv", (_, commit, next) => {
     const [cmd, prompt] = agentCommand({ ...session, commit });

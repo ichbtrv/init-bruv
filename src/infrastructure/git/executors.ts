@@ -15,9 +15,10 @@ export const gitExecutors = {
   "git-config": ({ key, value }, root) => {
     git(root, "config", "--local", key, value);
   },
-  "git-commit": ({ paths, deleted = [], message, isFirst }, root) => {
+  "git-commit": ({ branch, paths, deleted = [], message, isFirst, newBranchFrom }, root) => {
     if (!paths.length && !deleted.length)
       throw new Error("a commit has to name its files, or git takes everything that is staged");
+    if (newBranchFrom !== undefined) git(root, "switch", "-q", "-c", branch);
     const added = paths.map(literalPath);
     const committed = [...added, ...deleted.map(literalPath)];
     try {

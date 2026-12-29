@@ -1,0 +1,8 @@
+{
+  "invariant": "--commit-branch creates no branch when the developer's branch isn't the one the plan saw.",
+  "file": "src/application/setup/lifecycle.ts",
+  "find": "currentBranch(root) !== (commitOp.newBranchFrom ?? commitOp.branch)",
+  "replace": "false",
+  "test": "test/lifecycle.test.ts",
+  "filter": "creates no branch when the agent switches branches, and shows how to finish"
+}

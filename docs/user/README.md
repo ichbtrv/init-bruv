@@ -39,7 +39,7 @@ init-bruv --fill claude --context "A rewrite of our old billing tool. Only the f
 In a terminal, the agent opens so it can ask you questions. Quit it when the docs are filled: setup waits for that, then finishes.
 
 - **In a repo without commits,** `init` makes the first commit, with its own files and the ones the agent created, and then the GitHub repo if you chose one.
-- **In a repo with history,** it commits nothing, says so in the report, and prints the commands that make a branch and commit the files on it. If a hook rejects the commit, fix the cause and run only the commit command again. With `--commit`, it makes that commit itself, on the current branch. It stops before writing anything on a protected branch, and commits nothing if the agent fails. `--commit-message` sets the message.
+- **In a repo with history,** it commits nothing, says so in the report, and prints the commands that make a branch and commit the files on it. If a hook rejects the commit, fix the cause and run only the commit command again. To let it commit, see [Committing the setup](./04_commit_the_setup.md).
 
 Files you change yourself while the agent is open count as the agent's, so start other work after setup. A file that already held uncommitted work of yours stays out of the commit, and the report names it. If you interrupt the agent with Ctrl-C, `init` stops there, keeps every file and shows how to commit them.
 

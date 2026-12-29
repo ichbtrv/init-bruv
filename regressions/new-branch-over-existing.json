@@ -1,0 +1,8 @@
+{
+  "invariant": "Creating the setup branch never moves or reuses an existing branch.",
+  "file": "src/infrastructure/git/executors.ts",
+  "find": "\"switch\", \"-q\", \"-c\", branch",
+  "replace": "\"switch\", \"-q\", \"-C\", branch",
+  "test": "test/lifecycle.test.ts",
+  "filter": "leaves a branch of that name alone when the agent made it"
+}

@@ -1,0 +1,8 @@
+{
+  "invariant": "--commit-branch stops before writing when its branch already exists.",
+  "file": "src/domain/planning/plan.ts",
+  "find": "createsBranch ? newBranchConflicts(branches, protectedBranches) : []",
+  "replace": "createsBranch ? [] : []",
+  "test": "test/lifecycle.test.ts",
+  "filter": "writes nothing when the branch already exists, also as a packed ref"
+}
