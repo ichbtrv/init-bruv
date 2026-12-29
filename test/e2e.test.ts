@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { parseConfig } from "../src/domain/config/config.ts";
+import { CONFIG_KEYS, parseConfig } from "../src/domain/config/config.ts";
 import { followChainingHelp, run, suggestedCommands, tempDir, tempRepo } from "./helpers.ts";
 
 const cliPath = join(import.meta.dirname, "../dist/cli.js");
@@ -578,7 +578,9 @@ describe("init-bruv", () => {
     expect(create()).toEqual({ status: 0, out: `Created ${file}\n` });
     const created = readFileSync(file, "utf8");
     expect(parseConfig(created, file)).toEqual({ layer: {}, errors: [] });
-    expect(parseConfig(created.replace(/^# (?=\w+:|  )/gm, ""), file).errors).toEqual([]);
+    const uncommented = parseConfig(created.replace(/^# (?=\w+:|  )/gm, ""), file);
+    expect(uncommented.errors).toEqual([]);
+    expect(Object.keys(uncommented.layer).sort()).toEqual([...CONFIG_KEYS].sort());
 
     writeFileSync(file, "github: true\n");
     expect(create()).toEqual({ status: 0, out: `${file} already exists, so it was left alone.\n` });
