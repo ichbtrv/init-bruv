@@ -13,7 +13,10 @@ export type SkillActions = {
   remove: (name: string) => string;
 };
 type Props = { actions: SkillActions; dryRun: boolean; colorDepth: number; onBack: () => void };
-type Mode = { kind: "list" | "busy" | "form" } | { kind: "add"; preview: SkillPreview } | { kind: "remove"; name: string };
+type Mode =
+  | { kind: "list" | "busy" | "form" }
+  | { kind: "add"; preview: SkillPreview }
+  | { kind: "remove"; name: string };
 
 export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
   const [skills, setSkills] = useState(actions.list);
@@ -51,7 +54,10 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
       if (!key.return && input !== " ") return;
       setStatus(undefined);
       if (!skill) return setMode({ kind: "form" });
-      if (skill.inProject) return setStatus({ text: `${skill.name} is already in the project. Press x to remove it.` });
+      if (skill.inProject)
+        return setStatus({
+          text: `${skill.name} is already in the project. Press x to remove it.`,
+        });
       setMode({ kind: "busy" });
       setTimeout(() => {
         const problem = open({ source: skill.name, ref: "", dir: "" });
@@ -71,14 +77,34 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
     { isActive: mode.kind === "remove" },
   );
 
-  if (mode.kind === "form") return <SkillForm colorDepth={colorDepth} onSubmit={open} onCancel={() => setMode({ kind: "list" })} />;
-  if (mode.kind === "add") return <AddPreview lines={mode.preview.lines} dryRun={dryRun} colorDepth={colorDepth} onDone={() => finish(mode.preview.add)} onBack={() => setMode({ kind: "list" })} />;
+  if (mode.kind === "form")
+    return (
+      <SkillForm
+        colorDepth={colorDepth}
+        onSubmit={open}
+        onCancel={() => setMode({ kind: "list" })}
+      />
+    );
+  if (mode.kind === "add")
+    return (
+      <AddPreview
+        lines={mode.preview.lines}
+        dryRun={dryRun}
+        colorDepth={colorDepth}
+        onDone={() => finish(mode.preview.add)}
+        onBack={() => setMode({ kind: "list" })}
+      />
+    );
 
   const rows = [
     ...skills.map(({ name, source, inProject }, i) => (
       <Text key={name} wrap="truncate">
-        <Text color={i === row ? "cyan" : undefined}>{`${i === row ? "▸" : " "} ${inProject ? "●" : "○"} ${name.padEnd(24)}`}</Text>
-        <Text color={inProject ? "green" : undefined} dimColor={!inProject}>{(inProject ? "in the project" : "not added").padEnd(17)}</Text>
+        <Text
+          color={i === row ? "cyan" : undefined}
+        >{`${i === row ? "▸" : " "} ${inProject ? "●" : "○"} ${name.padEnd(24)}`}</Text>
+        <Text color={inProject ? "green" : undefined} dimColor={!inProject}>
+          {(inProject ? "in the project" : "not added").padEnd(17)}
+        </Text>
         <Text dimColor>{source}</Text>
       </Text>
     )),
@@ -93,7 +119,9 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
       colorDepth={colorDepth}
       flags={flags}
     >
-      <Text dimColor>Procedures for agents, copied into .agents/skills/ and committed with the project.</Text>
+      <Text dimColor>
+        Procedures for agents, copied into .agents/skills/ and committed with the project.
+      </Text>
       <Box flexDirection="column" marginTop={1}>
         {visible(rows, row, Math.max(1, body - 7)).items}
       </Box>
@@ -101,14 +129,28 @@ export function SkillsScreen({ actions, dryRun, colorDepth, onBack }: Props) {
         {mode.kind === "remove" ? (
           <Text color="yellow">Remove {mode.name} from this project? y yes · n no</Text>
         ) : (
-          <Text color={status ? (status.bad ? "red" : "green") : undefined}>{mode.kind === "busy" ? "Reading the skill…" : (status?.text ?? " ")}</Text>
+          <Text color={status ? (status.bad ? "red" : "green") : undefined}>
+            {mode.kind === "busy" ? "Reading the skill…" : (status?.text ?? " ")}
+          </Text>
         )}
       </Box>
     </Screen>
   );
 }
 
-function AddPreview({ lines, dryRun, colorDepth, onDone, onBack }: { lines: string[]; dryRun: boolean; colorDepth: number; onDone: () => void; onBack: () => void }) {
+function AddPreview({
+  lines,
+  dryRun,
+  colorDepth,
+  onDone,
+  onBack,
+}: {
+  lines: string[];
+  dryRun: boolean;
+  colorDepth: number;
+  onDone: () => void;
+  onBack: () => void;
+}) {
   const { flags, body } = useBodyRows(14);
   const { columns } = useWindowSize();
   const [top, setTop] = useState(0);
@@ -122,14 +164,22 @@ function AddPreview({ lines, dryRun, colorDepth, onDone, onBack }: { lines: stri
     else if (key.escape || input === "q" || /^n$/i.test(input)) onBack();
   });
   return (
-    <Screen title={`Add this skill?${dryRun ? "  (dry run)" : ""}`} keys={`${last ? "↑↓ scroll · " : ""}enter ${dryRun ? "finish the dry run" : "add"} · esc cancel`} colorDepth={colorDepth} flags={flags}>
+    <Screen
+      title={`Add this skill?${dryRun ? "  (dry run)" : ""}`}
+      keys={`${last ? "↑↓ scroll · " : ""}enter ${dryRun ? "finish the dry run" : "add"} · esc cancel`}
+      colorDepth={colorDepth}
+      flags={flags}
+    >
       {rows.slice(top, top + size).map((text, i) => (
         <Text key={i} wrap="truncate">
           {text || " "}
         </Text>
       ))}
       <Box marginTop={1}>
-        <Text color="yellow">{last ? `Lines ${top + 1}-${Math.min(top + size, rows.length)} of ${rows.length}. ` : ""}An agent will follow it, so only add one you trust.</Text>
+        <Text color="yellow">
+          {last ? `Lines ${top + 1}-${Math.min(top + size, rows.length)} of ${rows.length}. ` : ""}
+          An agent will follow it, so only add one you trust.
+        </Text>
       </Box>
     </Screen>
   );

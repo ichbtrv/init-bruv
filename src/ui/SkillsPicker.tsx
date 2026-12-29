@@ -33,7 +33,9 @@ export function SkillsPicker({ outside, initial, colorDepth, onAdd, onDone, onCa
       setAdding(false);
       return undefined;
     };
-    return <SkillForm colorDepth={colorDepth} onSubmit={submit} onCancel={() => setAdding(false)} />;
+    return (
+      <SkillForm colorDepth={colorDepth} onSubmit={submit} onCancel={() => setAdding(false)} />
+    );
   }
   return (
     <Picker

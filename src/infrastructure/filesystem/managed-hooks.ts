@@ -1,5 +1,14 @@
 import { join } from "node:path";
-import { bakedDocsChecks, bakedDocsMaxBytes, bakedPushCommands, bakedSwitch, DOC_SIZE_SCRIPT, DOCS_SCRIPT, PRE_PUSH, RUN_CHECKS } from "../../domain/rules/rules.ts";
+import {
+  bakedDocsChecks,
+  bakedDocsMaxBytes,
+  bakedPushCommands,
+  bakedSwitch,
+  DOC_SIZE_SCRIPT,
+  DOCS_SCRIPT,
+  PRE_PUSH,
+  RUN_CHECKS,
+} from "../../domain/rules/rules.ts";
 import { readOrEmpty } from "./project-files.ts";
 
 export function readManagedChecks(root: string) {
@@ -12,6 +21,8 @@ export function readManagedChecks(root: string) {
     managedPushChecks: bakedSwitch(prePush, "PUSH_CHECKS"),
     managedPushCommands: bakedPushCommands(prePush),
     // Before v7 the limit was in check-docs.mjs.
-    managedDocsMaxBytes: bakedDocsMaxBytes(readOrEmpty(join(root, DOC_SIZE_SCRIPT))) ?? bakedDocsMaxBytes(readOrEmpty(join(root, DOCS_SCRIPT))),
+    managedDocsMaxBytes:
+      bakedDocsMaxBytes(readOrEmpty(join(root, DOC_SIZE_SCRIPT))) ??
+      bakedDocsMaxBytes(readOrEmpty(join(root, DOCS_SCRIPT))),
   };
 }

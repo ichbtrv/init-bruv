@@ -33,32 +33,57 @@ type Written = OperationOf<"create"> | OperationOf<"link">;
 
 function filesInitWouldWrite() {
   const project = projectLayer(readConfigFiles(root));
-  const state = { ...readRepoState(root, { askGithub: false }), ciWorkflow: undefined, existing: new Set<string>(), githubTemplates: {} };
-  const { ops } = plan(state, defaultAnswers(state, {}, false, { references: [], ...project }, project), { interactive: false, templates });
+  const state = {
+    ...readRepoState(root, { askGithub: false }),
+    ciWorkflow: undefined,
+    existing: new Set<string>(),
+    githubTemplates: {},
+  };
+  const { ops } = plan(
+    state,
+    defaultAnswers(state, {}, false, { references: [], ...project }, project),
+    { interactive: false, templates },
+  );
   return ops.filter((op): op is Written => op.kind === "create" || op.kind === "link");
 }
 
 function isSameHere(op: Written) {
   const file = join(root, op.path);
   if (op.kind === "link") return isLink(file) && readlinkSync(file) === op.target;
-  return existsSync(file) && readFileSync(file, "utf8") === op.content && (!op.executable || isExecutable(file));
+  return (
+    existsSync(file) &&
+    readFileSync(file, "utf8") === op.content &&
+    (!op.executable || isExecutable(file))
+  );
 }
 
 const written = filesInitWouldWrite();
 
 it("this repo's copies match what init would write from the templates", () => {
-  const stale = written.filter((op) => !(op.path in DIFFERS_ON_PURPOSE) && !isSameHere(op)).map(({ path }) => path);
-  expect(stale, "templates/ is the source. Move any change you made only in these copies there, delete the copies, then run: pnpm build && node dist/cli.js --yes").toEqual([]);
+  const stale = written
+    .filter((op) => !(op.path in DIFFERS_ON_PURPOSE) && !isSameHere(op))
+    .map(({ path }) => path);
+  expect(
+    stale,
+    "templates/ is the source. Move any change you made only in these copies there, delete the copies, then run: pnpm build && node dist/cli.js --yes",
+  ).toEqual([]);
 });
 
 it("every file listed as different on purpose still is", () => {
-  const different = written.filter((op) => existsSync(join(root, op.path)) && !isSameHere(op)).map(({ path }) => path);
+  const different = written
+    .filter((op) => existsSync(join(root, op.path)) && !isSameHere(op))
+    .map(({ path }) => path);
   expect(different).toEqual(expect.arrayContaining(Object.keys(DIFFERS_ON_PURPOSE)));
 });
 
 it("this repo has no hook, skill or GitHub file without a template", () => {
-  const tracked = run(root, "git", ["ls-files", "--", ".githooks", ".agents", ".claude", ".github"]).out.split("\n").filter(Boolean);
+  const tracked = run(root, "git", ["ls-files", "--", ".githooks", ".agents", ".claude", ".github"])
+    .out.split("\n")
+    .filter(Boolean);
   const paths = new Set(written.map(({ path }) => path));
   expect(tracked).toContain(".githooks/pre-commit");
-  expect(tracked.filter((path) => !paths.has(path)), "init wouldn't write these. Delete them, or turn them on in .init-bruv.yaml").toEqual([]);
+  expect(
+    tracked.filter((path) => !paths.has(path)),
+    "init wouldn't write these. Delete them, or turn them on in .init-bruv.yaml",
+  ).toEqual([]);
 });

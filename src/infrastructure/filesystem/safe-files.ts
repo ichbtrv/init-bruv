@@ -17,9 +17,15 @@ export function safePath(root: string, path: string, { replacesLink = false } = 
   const target = resolve(base, path);
   const inside = relative(base, target);
   const parts = inside.split(sep);
-  if (!inside || isAbsolute(inside) || parts[0] === "..") throw new Error(`${path} leads outside the project, so it was left alone`);
-  const link = refusedLink((replacesLink ? parts.slice(0, -1) : parts).join("/"), (component) => isLink(join(base, component)));
-  if (link) throw new Error(`${link} is a symlink, which could lead outside the project, so ${path} was left alone. Replace the link with a real file or folder, then try again`);
+  if (!inside || isAbsolute(inside) || parts[0] === "..")
+    throw new Error(`${path} leads outside the project, so it was left alone`);
+  const link = refusedLink((replacesLink ? parts.slice(0, -1) : parts).join("/"), (component) =>
+    isLink(join(base, component)),
+  );
+  if (link)
+    throw new Error(
+      `${link} is a symlink, which could lead outside the project, so ${path} was left alone. Replace the link with a real file or folder, then try again`,
+    );
   return target;
 }
 

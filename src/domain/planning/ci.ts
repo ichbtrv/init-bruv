@@ -5,7 +5,12 @@ import { scriptCall, shellCommands } from "./commands.ts";
 export const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 
 type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
-type NodeSetup = { manager: PackageManager; hasLockfile: boolean; isPinned: boolean; isYarnClassic: boolean };
+type NodeSetup = {
+  manager: PackageManager;
+  hasLockfile: boolean;
+  isPinned: boolean;
+  isYarnClassic: boolean;
+};
 
 /** What the target project declares that decides how its CI is set up. */
 export type CiProject = {
@@ -43,7 +48,8 @@ export function detectCi(read: ReadFile): CiProject {
   const just = targets(read("justfile"));
   const make = targets(read("Makefile"));
   const suggested = SCRIPT_NAMES.flatMap((name) => {
-    if (node && isRealScript(manifest.scripts[name])) return [{ command: `${node.manager} run ${name}`, source: "package.json" }];
+    if (node && isRealScript(manifest.scripts[name]))
+      return [{ command: `${node.manager} run ${name}`, source: "package.json" }];
     if (just.has(name)) return [{ command: `just ${name}`, source: "justfile" }];
     if (make.has(name)) return [{ command: `make ${name}`, source: "Makefile" }];
     return [];
@@ -54,23 +60,34 @@ export function detectCi(read: ReadFile): CiProject {
   // A test target in a Makefile or justfile most likely runs these already.
   if (!just.has("test") && !make.has("test")) {
     const pyproject = read("pyproject.toml") ?? "";
-    if (read("Cargo.toml") !== undefined) suggested.push({ command: "cargo test", source: "Cargo.toml" });
-    if (go) suggested.push({ command: "go vet ./...", source: "go.mod" }, { command: "go test ./...", source: "go.mod" });
-    if (uv && pyproject.includes("ruff")) suggested.push({ command: "uv run ruff check", source: "pyproject.toml" });
-    if (uv && pyproject.includes("pytest")) suggested.push({ command: "uv run pytest", source: "pyproject.toml" });
+    if (read("Cargo.toml") !== undefined)
+      suggested.push({ command: "cargo test", source: "Cargo.toml" });
+    if (go)
+      suggested.push(
+        { command: "go vet ./...", source: "go.mod" },
+        { command: "go test ./...", source: "go.mod" },
+      );
+    if (uv && pyproject.includes("ruff"))
+      suggested.push({ command: "uv run ruff check", source: "pyproject.toml" });
+    if (uv && pyproject.includes("pytest"))
+      suggested.push({ command: "uv run pytest", source: "pyproject.toml" });
   }
   return { suggested, node, go, uv };
 }
 
 function detectNode(read: ReadFile, packageManager: string | undefined): NodeSetup {
   const [, pinned, major] = packageManager?.match(/^(pnpm|npm|yarn|bun)@(\d+)/) ?? [];
-  const locked = LOCKFILES.filter(([file]) => read(file) !== undefined).map(([, manager]) => manager);
+  const locked = LOCKFILES.filter(([file]) => read(file) !== undefined).map(
+    ([, manager]) => manager,
+  );
   const manager = (pinned as PackageManager | undefined) ?? locked[0] ?? "npm";
   return {
     manager,
     hasLockfile: locked.includes(manager),
     isPinned: pinned !== undefined,
-    isYarnClassic: manager === "yarn" && (major === undefined ? read(".yarnrc.yml") === undefined : major === "1"),
+    isYarnClassic:
+      manager === "yarn" &&
+      (major === undefined ? read(".yarnrc.yml") === undefined : major === "1"),
   };
 }
 
@@ -79,9 +96,17 @@ export function parseManifest(text: string | undefined) {
   try {
     const { scripts, packageManager, ...fields } = JSON.parse(text) as Record<string, unknown>;
     return {
-      scripts: (typeof scripts === "object" && scripts !== null ? scripts : {}) as Record<string, unknown>,
+      scripts: (typeof scripts === "object" && scripts !== null ? scripts : {}) as Record<
+        string,
+        unknown
+      >,
       packageManager: typeof packageManager === "string" ? packageManager : undefined,
-      dependencies: ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"].flatMap((field) => Object.keys(fields[field] ?? {})),
+      dependencies: [
+        "dependencies",
+        "devDependencies",
+        "optionalDependencies",
+        "peerDependencies",
+      ].flatMap((field) => Object.keys(fields[field] ?? {})),
     };
   } catch {
     return undefined;
@@ -89,7 +114,8 @@ export function parseManifest(text: string | undefined) {
 }
 
 /** `npm init` writes a test script that always fails. */
-const isRealScript = (script: unknown) => typeof script === "string" && !script.includes("no test specified");
+const isRealScript = (script: unknown) =>
+  typeof script === "string" && !script.includes("no test specified");
 
 /** Targets that need no arguments. */
 function targets(text = "") {
@@ -98,14 +124,23 @@ function targets(text = "") {
 
 /** Splits a comma-separated list of commands, where "none" is an empty one. */
 export function parseCommands(list: string) {
-  const commands = list.split(",").map((command) => command.trim()).filter(Boolean);
+  const commands = list
+    .split(",")
+    .map((command) => command.trim())
+    .filter(Boolean);
   return commands.length === 1 && commands[0] === "none" ? [] : commands;
 }
 
 type CiSettings = { protected: string[]; ciCommands: string[]; docsChecks: readonly string[] };
 
-export function ciVars({ node, go, uv }: CiProject, { protected: branches, ciCommands, docsChecks }: CiSettings) {
-  const checkout = { "persist-credentials": false, ...(docsChecks.includes("budget") && { "fetch-depth": 0 }) };
+export function ciVars(
+  { node, go, uv }: CiProject,
+  { protected: branches, ciCommands, docsChecks }: CiSettings,
+) {
+  const checkout = {
+    "persist-credentials": false,
+    ...(docsChecks.includes("budget") && { "fetch-depth": 0 }),
+  };
   const steps = [
     uses(ACTIONS.checkout, checkout),
     ...(node ? nodeSteps(node) : []),
@@ -117,13 +152,18 @@ export function ciVars({ node, go, uv }: CiProject, { protected: branches, ciCom
   ];
   return {
     branches: yamlBranches(branches),
-    matrix: node ? "\n    strategy:\n      fail-fast: false\n      matrix:\n        node: [22, 24]" : "",
+    matrix: node
+      ? "\n    strategy:\n      fail-fast: false\n      matrix:\n        node: [22, 24]"
+      : "",
     steps: steps.join("\n"),
   };
 }
 
 /** Branches as the items of a YAML list in brackets. */
-export const yamlBranches = (branches: readonly string[]) => branches.map((branch) => (/^[A-Za-z][\w./-]*$/.test(branch) ? branch : JSON.stringify(branch))).join(", ");
+export const yamlBranches = (branches: readonly string[]) =>
+  branches
+    .map((branch) => (/^[A-Za-z][\w./-]*$/.test(branch) ? branch : JSON.stringify(branch)))
+    .join(", ");
 
 function nodeSteps({ manager, hasLockfile, isPinned, isYarnClassic }: NodeSetup) {
   const frozen = {
@@ -137,20 +177,33 @@ function nodeSteps({ manager, hasLockfile, isPinned, isYarnClassic }: NodeSetup)
     ...(manager === "bun" ? [uses(ACTIONS.bun)] : []),
     // setup-node asks yarn where its cache is, so the right yarn has to be there first.
     ...(manager === "yarn" && !isYarnClassic ? [run("corepack enable")] : []),
-    uses(ACTIONS.node, { "node-version": "${{ matrix.node }}", ...(hasLockfile && manager !== "bun" && { cache: manager }) }),
+    uses(ACTIONS.node, {
+      "node-version": "${{ matrix.node }}",
+      ...(hasLockfile && manager !== "bun" && { cache: manager }),
+    }),
     run(hasLockfile ? frozen[manager] : `${manager} install`),
   ];
 }
 
 function uses(action: string, inputs: Record<string, string | number | boolean> = {}) {
   const lines = Object.entries(inputs).map(([key, value]) => `          ${key}: ${value}`);
-  return [`      - uses: ${action}`, ...(lines.length ? ["        with:", ...lines] : [])].join("\n");
+  return [`      - uses: ${action}`, ...(lines.length ? ["        with:", ...lines] : [])].join(
+    "\n",
+  );
 }
 
 const run = (command: string) => `      - run: ${stringify(command, { lineWidth: 0 }).trim()}`;
 
-type Step = { run?: unknown; uses?: unknown; with?: { repository?: unknown; path?: unknown }; "working-directory"?: unknown };
-type Workflow = { defaults?: unknown; jobs?: Record<string, { defaults?: unknown; steps?: Step[] } | null> } | null;
+type Step = {
+  run?: unknown;
+  uses?: unknown;
+  with?: { repository?: unknown; path?: unknown };
+  "working-directory"?: unknown;
+};
+type Workflow = {
+  defaults?: unknown;
+  jobs?: Record<string, { defaults?: unknown; steps?: Step[] } | null>;
+} | null;
 
 export function missingScripts(workflow: string, packageJson: string | undefined) {
   const manifest = parseManifest(packageJson);
@@ -161,12 +214,18 @@ export function missingScripts(workflow: string, packageJson: string | undefined
   } catch {
     return [];
   }
-  const jobs = parsed?.defaults ? [] : Object.values(parsed?.jobs ?? {}).filter((job) => !job?.defaults);
+  const jobs = parsed?.defaults
+    ? []
+    : Object.values(parsed?.jobs ?? {}).filter((job) => !job?.defaults);
   const names = jobs
     .map((job) => (Array.isArray(job?.steps) ? job.steps : []))
     .filter(checksOutThisRepoAtRoot)
     .flat()
-    .flatMap((step) => (typeof step?.run === "string" && !step["working-directory"] && !/\bcd\s/.test(step.run) ? shellCommands(step.run) : []))
+    .flatMap((step) =>
+      typeof step?.run === "string" && !step["working-directory"] && !/\bcd\s/.test(step.run)
+        ? shellCommands(step.run)
+        : [],
+    )
     .flatMap((command) => scriptCall(command) ?? [])
     .filter(({ mustBeScript }) => mustBeScript)
     .map(({ name }) => name);
@@ -174,6 +233,8 @@ export function missingScripts(workflow: string, packageJson: string | undefined
 }
 
 function checksOutThisRepoAtRoot(steps: Step[]) {
-  const checkouts = steps.filter((step) => typeof step?.uses === "string" && step.uses.startsWith("actions/checkout@"));
+  const checkouts = steps.filter(
+    (step) => typeof step?.uses === "string" && step.uses.startsWith("actions/checkout@"),
+  );
   return !checkouts.length || checkouts.some((step) => !step.with?.repository && !step.with?.path);
 }

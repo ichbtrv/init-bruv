@@ -43,9 +43,18 @@ export type RepoState = {
 
 /** The first plain paragraph between the title and the next heading, skipping badges, images and unfilled TODOs. */
 export function readmeIntro(readme: string) {
-  const intro = readme.replace(/\r/g, "").replace(/<!--[\s\S]*?-->/g, "").match(/^# .*\n([\s\S]*?)(?=^#|(?![\s\S]))/m)?.[1];
+  const intro = readme
+    .replace(/\r/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .match(/^# .*\n([\s\S]*?)(?=^#|(?![\s\S]))/m)?.[1];
   return intro
     ?.split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim().replace(/\s+/g, " "))
-    .find((paragraph) => /^[\p{L}\p{N}*_`]/u.test(paragraph) && !paragraph.startsWith("```") && !/^[*_] /.test(paragraph) && !paragraph.startsWith("TODO"));
+    .find(
+      (paragraph) =>
+        /^[\p{L}\p{N}*_`]/u.test(paragraph) &&
+        !paragraph.startsWith("```") &&
+        !/^[*_] /.test(paragraph) &&
+        !paragraph.startsWith("TODO"),
+    );
 }

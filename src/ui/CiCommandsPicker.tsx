@@ -1,7 +1,13 @@
 import type { CiProject } from "../domain/planning/ci.ts";
 import { Picker } from "./Picker.tsx";
 
-type Props = { suggested: CiProject["suggested"]; initial: readonly string[]; colorDepth: number; onDone: (commands: string[]) => void; onCancel: () => void };
+type Props = {
+  suggested: CiProject["suggested"];
+  initial: readonly string[];
+  colorDepth: number;
+  onDone: (commands: string[]) => void;
+  onCancel: () => void;
+};
 
 export function CiCommandsPicker({ suggested, ...props }: Props) {
   return (

@@ -1,21 +1,47 @@
 import { createHash, randomBytes } from "node:crypto";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { Config, Reference } from "../../domain/config/config.ts";
-import { refFiles, type RefOp, type RefResult, type RefsState, type RefState } from "../../domain/references/references.ts";
+import {
+  refFiles,
+  type RefOp,
+  type RefResult,
+  type RefsState,
+  type RefState,
+} from "../../domain/references/references.ts";
 import { isLocalSource } from "../../domain/references/same-source.ts";
 import { REFS_DIR } from "../../domain/rules/rules.ts";
 import { expandHome } from "../filesystem/config-files.ts";
 import { isLink, replaceFile, safePath, tempPath } from "../filesystem/safe-files.ts";
 import { checkoutRef, git, runGit } from "./git.ts";
 
-export function readRefsState(root: string, config: Config, env: NodeJS.ProcessEnv = process.env): RefsState {
+export function readRefsState(
+  root: string,
+  config: Config,
+  env: NodeJS.ProcessEnv = process.env,
+): RefsState {
   const state: RefsState = {};
   for (const ref of config.references) {
     const dest = join(root, REFS_DIR, ref.name);
     const exists = existsSync(dest);
     const isGit = isClone(dest);
-    const url = ref.git === undefined ? localPath(root, ref.path, env) : isLocalSource(ref.git) ? resolve(root, ref.git) : ref.git;
+    const url =
+      ref.git === undefined
+        ? localPath(root, ref.path, env)
+        : isLocalSource(ref.git)
+          ? resolve(root, ref.git)
+          : ref.git;
     state[ref.name] = {
       exists,
       isGit,
@@ -23,14 +49,19 @@ export function readRefsState(root: string, config: Config, env: NodeJS.ProcessE
       sourceIsGit: ref.git === undefined && existsSync(join(url, ".git")),
       origin: isGit ? readOrigin(dest) : undefined,
       head: isGit ? git(dest, ["rev-parse", "HEAD"]) : undefined,
-      pinned: isGit ? git(dest, ["rev-parse", "-q", "--verify", "refs/init-bruv/pinned"]) : undefined,
+      pinned: isGit
+        ? git(dest, ["rev-parse", "-q", "--verify", "refs/init-bruv/pinned"])
+        : undefined,
     };
   }
   return state;
 }
 
 function isClone(dest: string) {
-  return !isLink(dest) && (lstatSync(join(dest, ".git"), { throwIfNoEntry: false })?.isDirectory() ?? false);
+  return (
+    !isLink(dest) &&
+    (lstatSync(join(dest, ".git"), { throwIfNoEntry: false })?.isDirectory() ?? false)
+  );
 }
 
 function readOrigin(dest: string) {
@@ -41,7 +72,9 @@ export function changedRefFiles(root: string, refs: Reference[], outdated: strin
   return refFiles(refs, outdated).flatMap(({ path, content }) => {
     const full = join(root, path);
     const exists = isLink(full) || existsSync(full);
-    return exists && !isLink(full) && readFileSync(full, "utf8") === content ? [] : [{ path, content, exists }];
+    return exists && !isLink(full) && readFileSync(full, "utf8") === content
+      ? []
+      : [{ path, content, exists }];
   });
 }
 
@@ -66,7 +99,8 @@ export function localPath(root: string, source: string, env: NodeJS.ProcessEnv) 
 }
 
 function copyRef({ source, url }: RefOp, dest: string): RefResult["status"] {
-  if (!existsSync(url) || !statSync(url).isDirectory()) throw new Error(`source ${source} is not a directory`);
+  if (!existsSync(url) || !statSync(url).isDirectory())
+    throw new Error(`source ${source} is not a directory`);
   const existed = existsSync(dest);
   const oldSnapshot = existed ? snapshot(dest) : undefined;
   const tmp = tempPath(dirname(dest), "copy");
@@ -96,7 +130,9 @@ function swapDir(tmp: string, dest: string) {
 function snapshot(dir: string) {
   const hash = createHash("sha256");
   const walk = (current: string) => {
-    const entries = readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    const entries = readdirSync(current, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
     for (const entry of entries) {
       const full = join(current, entry.name);
       hash.update(`${full.slice(dir.length)}\0`);
@@ -109,7 +145,10 @@ function snapshot(dir: string) {
   return hash.digest("hex");
 }
 
-export const readClone = (dest: string): Pick<RefState, "isGit" | "origin"> => ({ isGit: isClone(dest), origin: readOrigin(dest) });
+export const readClone = (dest: string): Pick<RefState, "isGit" | "origin"> => ({
+  isGit: isClone(dest),
+  origin: readOrigin(dest),
+});
 
 export function makeRefsFolder(root: string) {
   const folder = safePath(root, REFS_DIR);
@@ -119,11 +158,16 @@ export function makeRefsFolder(root: string) {
 
 export function readRefFolders(root: string) {
   const folder = join(root, REFS_DIR);
-  return existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name) : [];
+  return existsSync(folder)
+    ? readdirSync(folder, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => name)
+    : [];
 }
 
 export function writeRefFiles(root: string, files: { path: string; content: string }[]) {
-  for (const { path, content } of files) replaceFile(safePath(root, path, { replacesLink: true }), content);
+  for (const { path, content } of files)
+    replaceFile(safePath(root, path, { replacesLink: true }), content);
 }
 
 export function syncRef(root: string, op: RefOp, dest: string): RefResult["status"] {
@@ -132,7 +176,14 @@ export function syncRef(root: string, op: RefOp, dest: string): RefResult["statu
   const existed = existsSync(dest);
   const tmp = tempPath(dirname(dest), op.name);
   try {
-    runGit(root, ["clone", "-q", ...(op.kind === "clone-remote" ? ["--depth", "1"] : []), "--", op.url, tmp]);
+    runGit(root, [
+      "clone",
+      "-q",
+      ...(op.kind === "clone-remote" ? ["--depth", "1"] : []),
+      "--",
+      op.url,
+      tmp,
+    ]);
     if (op.ref) checkoutRef(tmp, op.ref);
     runGit(tmp, ["update-ref", "refs/init-bruv/pinned", "HEAD"]);
     swapDir(tmp, dest);

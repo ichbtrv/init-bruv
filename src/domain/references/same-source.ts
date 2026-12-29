@@ -18,7 +18,11 @@ export function sameSource(a: string, b: string) {
 }
 
 export function withoutLogins(text: string) {
-  return text.replace(/([a-z][a-z0-9+.-]*):\/\/([^/]*)@/gi, (_, scheme: string, login: string) => `${scheme}://${/ssh/i.test(scheme) ? `${login.split(":")[0]}@` : ""}`);
+  return text.replace(
+    /([a-z][a-z0-9+.-]*):\/\/([^/]*)@/gi,
+    (_, scheme: string, login: string) =>
+      `${scheme}://${/ssh/i.test(scheme) ? `${login.split(":")[0]}@` : ""}`,
+  );
 }
 
 function parseSource(source: string): Source {
@@ -34,7 +38,11 @@ function parseSource(source: string): Source {
   const host = rawHost.toLowerCase();
   const port = DEFAULT_PORTS[scheme];
   if (port === undefined) return { place: `${scheme}://${host}`, path: repoPath(path) };
-  return { place: host.endsWith(port) ? host.slice(0, -port.length) : host, path: repoPath(path), ...(scheme === "ssh" && { sshUser: login.split(":")[0] }) };
+  return {
+    place: host.endsWith(port) ? host.slice(0, -port.length) : host,
+    path: repoPath(path),
+    ...(scheme === "ssh" && { sshUser: login.split(":")[0] }),
+  };
 }
 
 function localSource(path: string): Source {

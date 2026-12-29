@@ -36,7 +36,23 @@ const state: RepoState = {
   stagedPaths: new Set(),
   unstagedScripts: new Set(),
 };
-const defaults = { name: "repo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: true, fill: undefined };
+const defaults = {
+  name: "repo",
+  description: "",
+  protected: ["main", "master"],
+  docsChecks: [],
+  docsMaxBytes: 20_000,
+  architectureChecks: false,
+  regressionTests: false,
+  pushChecks: false,
+  ci: false,
+  ciCommands: [],
+  releases: false,
+  githubFiles: [],
+  skills: [],
+  github: true,
+  fill: undefined,
+};
 const ENTER = "\r";
 const DOWN = "\x1b[B";
 const UP = "\x1b[A";
@@ -47,9 +63,30 @@ const tick = () => new Promise((r) => setImmediate(r));
 async function open(overrides: Partial<Setup> = {}, dryRun = false) {
   const onDone = vi.fn();
   const onBack = vi.fn();
-  const loadSkill = vi.fn((request: SkillRequest) => (request.source === "~/mine" ? { name: "mine", source: "~/mine", files: [] } : { problem: "no SKILL.md there" }));
-  const setup: Setup = { state, config: { references: [] }, answers: defaults, sources: {}, agents: [], templates, ...overrides };
-  const { stdin, lastFrame } = render(<SetupScreen setup={setup} dryRun={dryRun} colorDepth={1} loadSkill={loadSkill} onDone={onDone} onBack={onBack} />);
+  const loadSkill = vi.fn((request: SkillRequest) =>
+    request.source === "~/mine"
+      ? { name: "mine", source: "~/mine", files: [] }
+      : { problem: "no SKILL.md there" },
+  );
+  const setup: Setup = {
+    state,
+    config: { references: [] },
+    answers: defaults,
+    sources: {},
+    agents: [],
+    templates,
+    ...overrides,
+  };
+  const { stdin, lastFrame } = render(
+    <SetupScreen
+      setup={setup}
+      dryRun={dryRun}
+      colorDepth={1}
+      loadSkill={loadSkill}
+      onDone={onDone}
+      onBack={onBack}
+    />,
+  );
   await tick();
   const press = async (...keys: string[]) => {
     for (const key of keys) {
@@ -63,16 +100,63 @@ async function open(overrides: Partial<Setup> = {}, dryRun = false) {
 describe("setup page", () => {
   it("shows every answer at once, and writes only after the review", async () => {
     const { press, frame, onDone } = await open();
-    for (const label of ["Project name", "Description", "Protected branches", "GitHub repo"]) expect(frame()).toContain(label);
-    await press(ENTER, CLEAR, "demo", ENTER, ENTER, "A demo.", ENTER, ENTER, CLEAR, "main, release", ENTER, ENTER, DOWN, " ", DOWN, " ", ENTER, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, ENTER, DOWN, ENTER);
+    for (const label of ["Project name", "Description", "Protected branches", "GitHub repo"])
+      expect(frame()).toContain(label);
+    await press(
+      ENTER,
+      CLEAR,
+      "demo",
+      ENTER,
+      ENTER,
+      "A demo.",
+      ENTER,
+      ENTER,
+      CLEAR,
+      "main, release",
+      ENTER,
+      ENTER,
+      DOWN,
+      " ",
+      DOWN,
+      " ",
+      ENTER,
+      DOWN,
+      DOWN,
+      DOWN,
+      DOWN,
+      DOWN,
+      DOWN,
+      DOWN,
+      ENTER,
+      DOWN,
+      ENTER,
+    );
     expect(frame()).toContain("Press enter to do all of this.");
     expect(onDone).not.toHaveBeenCalled();
     await press(ENTER);
-    expect(onDone).toHaveBeenCalledWith({ name: "demo", description: "A demo.", protected: ["main", "release"], docsChecks: ["size", "links"], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined });
+    expect(onDone).toHaveBeenCalledWith({
+      name: "demo",
+      description: "A demo.",
+      protected: ["main", "release"],
+      docsChecks: ["size", "links"],
+      docsMaxBytes: 20_000,
+      architectureChecks: false,
+      regressionTests: false,
+      pushChecks: false,
+      ci: false,
+      ciCommands: [],
+      releases: false,
+      githubFiles: [],
+      skills: [],
+      github: false,
+      fill: undefined,
+    });
   });
 
   it("names a staged file it would have to change, and doesn't go on", async () => {
-    const { press, frame, onDone } = await open({ state: { ...state, stagedPaths: new Set(["CLAUDE.md"]) } });
+    const { press, frame, onDone } = await open({
+      state: { ...state, stagedPaths: new Set(["CLAUDE.md"]) },
+    });
     expect(frame()).toMatch(/stop +Init needs to change files that have staged changes/);
     await press(UP, ENTER);
     expect(frame()).toMatch(/^ *CLAUDE\.md *$/m);
@@ -111,19 +195,35 @@ describe("setup page", () => {
   });
 
   it("asks which commands CI runs only once CI is on", async () => {
-    const ci = { ...state.ci, suggested: [{ command: "make lint", source: "Makefile" }, { command: "make test", source: "Makefile" }] };
-    const { press, frame, onDone } = await open({ state: { ...state, ci }, answers: { ...defaults, ciCommands: ["make lint", "make test"] } });
+    const ci = {
+      ...state.ci,
+      suggested: [
+        { command: "make lint", source: "Makefile" },
+        { command: "make test", source: "Makefile" },
+      ],
+    };
+    const { press, frame, onDone } = await open({
+      state: { ...state, ci },
+      answers: { ...defaults, ciCommands: ["make lint", "make test"] },
+    });
     expect(frame()).not.toContain("CI commands");
     await press(UP, UP, UP, UP, UP, UP, " ", DOWN, ENTER);
     expect(frame()).toMatch(/● make test +from Makefile/);
     await press(" ", UP, ENTER, "make e2e", ENTER, ENTER);
     await press(DOWN, DOWN, DOWN, DOWN, ENTER, ENTER);
-    expect(onDone).toHaveBeenCalledWith({ ...defaults, ci: true, ciCommands: ["make test", "make e2e"] });
+    expect(onDone).toHaveBeenCalledWith({
+      ...defaults,
+      ci: true,
+      ciCommands: ["make test", "make e2e"],
+    });
   });
 
   it("asks which commands run before a push, also when the project has a workflow", async () => {
     const ciWorkflow = { path: ".github/workflows/ci.yml", text: "" };
-    const { press, frame, onDone } = await open({ state: { ...state, ciWorkflow }, answers: { ...defaults, ciCommands: ["make test"] } });
+    const { press, frame, onDone } = await open({
+      state: { ...state, ciWorkflow },
+      answers: { ...defaults, ciCommands: ["make test"] },
+    });
     expect(frame()).not.toContain("make test");
     await press(UP, UP, UP, UP, UP, UP, " ");
     expect(frame()).toMatch(/CI commands +make test/);
@@ -135,19 +235,45 @@ describe("setup page", () => {
   it("offers no workflow among the GitHub files while CI is off, and marks the ones that add one", async () => {
     const { press, frame, onDone } = await open();
     await press(UP, UP, UP, UP, ENTER);
-    expect(frame().match(/[●○] \S+ +(workflow:)?/g)?.map((row) => row.replace(/ +/g, " "))).toEqual(["● issue-templates ", "● pr-template ", "○ pr-title workflow:", "○ pr-size workflow:", "○ stale-issues workflow:"]);
+    expect(
+      frame()
+        .match(/[●○] \S+ +(workflow:)?/g)
+        ?.map((row) => row.replace(/ +/g, " ")),
+    ).toEqual([
+      "● issue-templates ",
+      "● pr-template ",
+      "○ pr-title workflow:",
+      "○ pr-size workflow:",
+      "○ stale-issues workflow:",
+    ]);
     expect(frame()).toContain("With CI on, issue-templates adds one too.");
     await press(ENTER, DOWN, DOWN, ENTER);
     expect(frame()).toContain("Review");
     expect(frame()).not.toContain(".github/workflows/");
     await press(ENTER);
-    expect(onDone).toHaveBeenCalledWith({ ...defaults, githubFiles: ["issue-templates", "pr-template"] });
+    expect(onDone).toHaveBeenCalledWith({
+      ...defaults,
+      githubFiles: ["issue-templates", "pr-template"],
+    });
   });
 
   it.each([
     ["CI was turned on first", {}, [" ", DOWN, DOWN, DOWN], 5],
-    ["the project has its own CI", { state: { ...state, ciWorkflow: { path: ".github/workflows/ci.yml", text: "" } } }, [DOWN, DOWN], 5],
-    ["a flag chose them", { answers: { ...defaults, githubFiles: ["pr-size" as const] }, sources: { githubFiles: "a flag" as const } }, [DOWN, DOWN], 1],
+    [
+      "the project has its own CI",
+      { state: { ...state, ciWorkflow: { path: ".github/workflows/ci.yml", text: "" } } },
+      [DOWN, DOWN],
+      5,
+    ],
+    [
+      "a flag chose them",
+      {
+        answers: { ...defaults, githubFiles: ["pr-size" as const] },
+        sources: { githubFiles: "a flag" as const },
+      },
+      [DOWN, DOWN],
+      1,
+    ],
   ])("opens the GitHub files list to match when %s", async (_, overrides, keys, ticked) => {
     const { press, frame } = await open(overrides);
     await press(UP, UP, UP, UP, UP, UP, ...keys, ENTER);
@@ -163,7 +289,12 @@ describe("setup page", () => {
     await press(ENTER, ENTER);
     expect(frame()).not.toContain("●");
     await press(" ", ENTER, DOWN, ENTER, ENTER);
-    expect(onDone).toHaveBeenCalledWith({ ...defaults, ci: true, skills: ["pr-description"], githubFiles: ["pr-template", "pr-title", "pr-size", "stale-issues"] });
+    expect(onDone).toHaveBeenCalledWith({
+      ...defaults,
+      ci: true,
+      skills: ["pr-description"],
+      githubFiles: ["pr-template", "pr-title", "pr-size", "stale-issues"],
+    });
   });
 
   it("adds a skill from outside, and keeps what was ticked before", async () => {
@@ -175,11 +306,17 @@ describe("setup page", () => {
     await vi.waitFor(() => expect(frame()).toMatch(/● mine +from ~\/mine/));
     await tick();
     await press(ENTER, DOWN, ENTER, ENTER);
-    expect(onDone).toHaveBeenCalledWith({ ...defaults, skills: ["pr-description", "mine"], outsideSkills: [{ name: "mine", source: "~/mine", files: [] }] });
+    expect(onDone).toHaveBeenCalledWith({
+      ...defaults,
+      skills: ["pr-description", "mine"],
+      outsideSkills: [{ name: "mine", source: "~/mine", files: [] }],
+    });
   });
 
   it("hides the CI questions when the project has a workflow", async () => {
-    const { frame } = await open({ state: { ...state, ciWorkflow: { path: ".github/workflows/ci.yml", text: "" } } });
+    const { frame } = await open({
+      state: { ...state, ciWorkflow: { path: ".github/workflows/ci.yml", text: "" } },
+    });
     expect(frame()).not.toContain("CI workflow");
   });
 
@@ -189,7 +326,10 @@ describe("setup page", () => {
   });
 
   it("offers every installed agent, and none", async () => {
-    const { press, frame, onDone } = await open({ agents: ["claude", "codex"], answers: { ...defaults, fill: "claude" } });
+    const { press, frame, onDone } = await open({
+      agents: ["claude", "codex"],
+      answers: { ...defaults, fill: "claude" },
+    });
     expect(frame()).toContain("open claude to fill the TODO(maintainer) items");
     expect(frame().split("\n").length).toBeLessThanOrEqual(24);
     expect(frame()).toContain("esc back");
@@ -208,7 +348,14 @@ describe("setup page", () => {
     await press(UP, UP, ENTER, "Only finance uses it.", ENTER);
     expect(frame()).toContain("open claude with your context to fill");
     expect(frame().split("\n").length).toBeLessThanOrEqual(24);
-    for (const text of ["Set up this project", "Project name", "Review and set up", "What will happen", "esc back"]) expect(frame()).toContain(text);
+    for (const text of [
+      "Set up this project",
+      "Project name",
+      "Review and set up",
+      "What will happen",
+      "esc back",
+    ])
+      expect(frame()).toContain(text);
     await press(ENTER, ENTER);
     expect(onDone).toHaveBeenCalledWith({ ...answers, context: "Only finance uses it." });
   });

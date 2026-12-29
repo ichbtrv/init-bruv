@@ -20,7 +20,18 @@ type Props<T extends string> = {
 };
 
 /** A page to select any number of items from a list. */
-export function Picker<T extends string>({ title, items, initial, note, addLabel, parseItem, onAdd, colorDepth, onDone, onCancel }: Props<T>) {
+export function Picker<T extends string>({
+  title,
+  items,
+  initial,
+  note,
+  addLabel,
+  parseItem,
+  onAdd,
+  colorDepth,
+  onDone,
+  onCancel,
+}: Props<T>) {
   const [row, setRow] = useState(0);
   const [added, setAdded] = useState<T[]>([]);
   const [checked, setChecked] = useState<ReadonlySet<T>>(new Set(initial));
@@ -28,7 +39,12 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
   const { flags, body } = useBodyRows(20);
 
   const known = new Set(items.map(({ value }) => value));
-  const all = [...items, ...[...new Set([...initial, ...added])].filter((value) => !known.has(value)).map((value) => ({ value, help: "added by you" }))];
+  const all = [
+    ...items,
+    ...[...new Set([...initial, ...added])]
+      .filter((value) => !known.has(value))
+      .map((value) => ({ value, help: "added by you" })),
+  ];
   const rowCount = all.length + (addLabel ? 1 : 0);
   const item = all[row];
   const width = Math.max(13, ...all.map(({ value }) => value.length)) + 1;
@@ -40,8 +56,18 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
       if (key.upArrow || input === "k") setRow((i) => (i + rowCount - 1) % rowCount);
       else if (key.downArrow || input === "j") setRow((i) => (i + 1) % rowCount);
       else if (key.escape || input === "q") onCancel();
-      else if (!item && (input === " " || key.return)) onAdd ? onAdd(picked()) : setAdding(true);
-      else if (input === " " && item) setChecked((old) => new Set(all.map(({ value }) => value).filter((value) => old.has(value) !== (value === item.value))));
+      else if (!item && (input === " " || key.return)) {
+        if (onAdd) onAdd(picked());
+        else setAdding(true);
+      } else if (input === " " && item)
+        setChecked(
+          (old) =>
+            new Set(
+              all
+                .map(({ value }) => value)
+                .filter((value) => old.has(value) !== (value === item.value)),
+            ),
+        );
       else if (key.return) onDone(picked());
     },
     { isActive: !adding },
@@ -60,7 +86,9 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
   const rows = [
     ...all.map(({ value, help }, i) => (
       <Text key={value} wrap="truncate">
-        <Text color={i === row ? "cyan" : undefined}>{`${i === row ? "▸" : " "} ${checked.has(value) ? "●" : "○"} ${value.padEnd(width)}`}</Text>
+        <Text
+          color={i === row ? "cyan" : undefined}
+        >{`${i === row ? "▸" : " "} ${checked.has(value) ? "●" : "○"} ${value.padEnd(width)}`}</Text>
         <Text dimColor>{help}</Text>
       </Text>
     )),
@@ -68,7 +96,11 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
       ? [
           <Box key="add row">
             <Text color={item ? undefined : "cyan"}>{`${item ? " " : "▸"} + `}</Text>
-            {adding ? <TextInput initial="" onSubmit={add} onCancel={() => setAdding(false)} /> : <Text>{addLabel}</Text>}
+            {adding ? (
+              <TextInput initial="" onSubmit={add} onCancel={() => setAdding(false)} />
+            ) : (
+              <Text>{addLabel}</Text>
+            )}
           </Box>,
         ]
       : []),
@@ -76,7 +108,13 @@ export function Picker<T extends string>({ title, items, initial, note, addLabel
   return (
     <Screen
       title={title}
-      keys={adding ? "enter add · esc cancel" : item ? "↑↓ move · space select · enter done · esc cancel" : "↑↓ move · enter add · esc cancel"}
+      keys={
+        adding
+          ? "enter add · esc cancel"
+          : item
+            ? "↑↓ move · space select · enter done · esc cancel"
+            : "↑↓ move · enter add · esc cancel"
+      }
       colorDepth={colorDepth}
       flags={flags}
     >

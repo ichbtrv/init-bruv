@@ -17,22 +17,41 @@ export const RELEASE_SCRIPT_PATH = ".github/scripts/release.mjs";
 type CheckSettings = Pick<HookSettings, "docsChecks" | "architectureChecks" | "regressionTests">;
 /** Each Node script, and the settings that give it a job. `run-checks` decides which of them to run. */
 const NODE_SCRIPTS: Record<string, (settings: CheckSettings) => boolean> = {
-  "check-lib.mjs": ({ docsChecks, architectureChecks, regressionTests }) => docsChecks.length > 0 || architectureChecks || regressionTests,
-  "check-docs.mjs": ({ docsChecks }) => docsChecks.some((check) => check === "frontmatter" || check === "links" || check === "orphans"),
+  "check-lib.mjs": ({ docsChecks, architectureChecks, regressionTests }) =>
+    docsChecks.length > 0 || architectureChecks || regressionTests,
+  "check-docs.mjs": ({ docsChecks }) =>
+    docsChecks.some((check) => check === "frontmatter" || check === "links" || check === "orphans"),
   "check-doc-size.mjs": ({ docsChecks }) => docsChecks.includes("size"),
   "check-doc-samples.mjs": ({ docsChecks }) => docsChecks.includes("samples"),
   "check-docs-budget.mjs": ({ docsChecks }) => docsChecks.includes("budget"),
-  "check-imports.mjs": ({ docsChecks, architectureChecks }) => docsChecks.includes("samples") || architectureChecks,
+  "check-imports.mjs": ({ docsChecks, architectureChecks }) =>
+    docsChecks.includes("samples") || architectureChecks,
   "check-architecture.mjs": ({ architectureChecks }) => architectureChecks,
   "check-safety.mjs": ({ regressionTests }) => regressionTests,
   "check-safety-worker.mjs": ({ regressionTests }) => regressionTests,
   "check-safety-inject.mjs": ({ regressionTests }) => regressionTests,
 };
 /** Every managed file in HOOKS_DIR. */
-export const MANAGED_SCRIPTS = [...HOOK_NAMES, "run-checks", ...CHECKS, ...Object.keys(NODE_SCRIPTS)];
+export const MANAGED_SCRIPTS = [
+  ...HOOK_NAMES,
+  "run-checks",
+  ...CHECKS,
+  ...Object.keys(NODE_SCRIPTS),
+];
 export const DEFAULT_PROTECTED = ["main", "master"];
 
-export const COMMIT_TYPES = ["feat", "fix", "docs", "refactor", "perf", "test", "build", "ci", "chore", "revert"];
+export const COMMIT_TYPES = [
+  "feat",
+  "fix",
+  "docs",
+  "refactor",
+  "perf",
+  "test",
+  "build",
+  "ci",
+  "chore",
+  "revert",
+];
 export const MAX_SUBJECT = 72;
 export const INIT_COMMIT_MESSAGE = "chore: initialize agent docs and git rules";
 const INIT_DOCS_SKIP = "Docs-Skip: first setup creates the project docs";
@@ -51,7 +70,14 @@ export const SECRET_PATTERNS = [
   { kind: "API key", pattern: "(^|[^A-Za-z0-9])sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}" },
   { kind: "Slack token", pattern: "xox[abpr]-[A-Za-z0-9-]{10,}" },
 ];
-export const DOCS_CHECKS = ["frontmatter", "size", "links", "orphans", "samples", "budget"] as const;
+export const DOCS_CHECKS = [
+  "frontmatter",
+  "size",
+  "links",
+  "orphans",
+  "samples",
+  "budget",
+] as const;
 export type DocsCheck = (typeof DOCS_CHECKS)[number];
 export const DEFAULT_DOCS_MAX_BYTES = 20_000;
 /** Commit types that shouldn't grow the docs. */
@@ -80,7 +106,15 @@ function toJsRegExp(ere: string) {
   return new RegExp(ere.replaceAll("[:space:]", "\\s"));
 }
 
-export type HookSettings = { protected: string[]; docsChecks: DocsCheck[]; docsMaxBytes: number; architectureChecks: boolean; regressionTests: boolean; pushChecks: boolean; ciCommands: string[] };
+export type HookSettings = {
+  protected: string[];
+  docsChecks: DocsCheck[];
+  docsMaxBytes: number;
+  architectureChecks: boolean;
+  regressionTests: boolean;
+  pushChecks: boolean;
+  ciCommands: string[];
+};
 
 /** Whether a managed script has a job under these settings. One that doesn't isn't written, but stays up to date once it exists. */
 export function isScriptNeeded(path: string, settings: CheckSettings) {
@@ -90,7 +124,15 @@ export function isScriptNeeded(path: string, settings: CheckSettings) {
 const escapeDoubleQuoted = (text: string) => text.replace(/[$`"\\]/g, "\\$&");
 const unescapeDoubleQuoted = (text: string) => text.replace(/\\([$`"\\])/g, "$1");
 
-export function hookVars({ protected: protectedBranches, docsChecks, docsMaxBytes, architectureChecks, regressionTests, pushChecks, ciCommands }: HookSettings) {
+export function hookVars({
+  protected: protectedBranches,
+  docsChecks,
+  docsMaxBytes,
+  architectureChecks,
+  regressionTests,
+  pushChecks,
+  ciCommands,
+}: HookSettings) {
   return {
     version: String(HOOKS_VERSION),
     protected: escapeDoubleQuoted(protectedBranches.join(" ")),
@@ -104,7 +146,9 @@ export function hookVars({ protected: protectedBranches, docsChecks, docsMaxByte
     architectureChecks: architectureChecks ? "on" : "",
     regressionTests: regressionTests ? "on" : "",
     pushChecks: pushChecks ? "on" : "",
-    pushCommands: pushChecks ? ciCommands.map((command) => `run "${escapeDoubleQuoted(command)}"`).join("\n") : "",
+    pushCommands: pushChecks
+      ? ciCommands.map((command) => `run "${escapeDoubleQuoted(command)}"`).join("\n")
+      : "",
     budgetTypes: BUDGET_TYPES.join(" "),
     allow: SECRET_ALLOW_PATTERN,
     scans: SECRET_PATTERNS.map(({ kind, pattern }) => `scan '${kind}' '${pattern}'`).join("\n"),
@@ -118,7 +162,9 @@ export function hookVersion(hook: string) {
 
 export function bakedProtected(hook: string) {
   const value = hook.match(/^PROTECTED="((?:[^"\\]|\\.)*)"$/m)?.[1] ?? "";
-  const branches = unescapeDoubleQuoted(value).split(/[ \t\n]+/).filter(Boolean);
+  const branches = unescapeDoubleQuoted(value)
+    .split(/[ \t\n]+/)
+    .filter(Boolean);
   return branches.length ? branches : undefined;
 }
 
@@ -128,14 +174,19 @@ export function bakedDocsChecks(runChecks: string) {
   return names && DOCS_CHECKS.filter((check) => names.includes(check));
 }
 
-export function bakedSwitch(script: string, name: "ARCHITECTURE_CHECKS" | "SAFETY_TESTS" | "PUSH_CHECKS") {
+export function bakedSwitch(
+  script: string,
+  name: "ARCHITECTURE_CHECKS" | "SAFETY_TESTS" | "PUSH_CHECKS",
+) {
   const value = script.match(new RegExp(`^${name}="([^"]*)"$`, "m"))?.[1];
   return value === undefined ? undefined : value !== "";
 }
 
 export function bakedPushCommands(prePush: string) {
   if (!bakedSwitch(prePush, "PUSH_CHECKS")) return undefined;
-  return [...prePush.matchAll(/^run "((?:[^"\\]|\\.)*)"$/gm)].map(([, command = ""]) => unescapeDoubleQuoted(command));
+  return [...prePush.matchAll(/^run "((?:[^"\\]|\\.)*)"$/gm)].map(([, command = ""]) =>
+    unescapeDoubleQuoted(command),
+  );
 }
 
 export function bakedDocsMaxBytes(script: string) {
@@ -143,11 +194,18 @@ export function bakedDocsMaxBytes(script: string) {
   return match ? Number(match[1]) : undefined;
 }
 
-export const isDocsCheck = (name: unknown): name is DocsCheck => (DOCS_CHECKS as readonly unknown[]).includes(name);
+export const isDocsCheck = (name: unknown): name is DocsCheck =>
+  (DOCS_CHECKS as readonly unknown[]).includes(name);
 
 /** Splits a comma-separated list, where "none" is an empty one. Undefined when it names anything unknown. */
-export function parseChoices<T extends string>(list: string, isChoice: (name: string) => name is T) {
-  const names = list.split(",").map((name) => name.trim()).filter(Boolean);
+export function parseChoices<T extends string>(
+  list: string,
+  isChoice: (name: string) => name is T,
+) {
+  const names = list
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
   if (names.length === 1 && names[0] === "none") return [];
   return names.every(isChoice) ? names : undefined;
 }
@@ -169,38 +227,63 @@ export function foreignScriptHelp(path: string) {
     : `${path} is your own, so it was left alone. Move it elsewhere and re-run init to get the managed one.`;
 }
 
-export const shellQuote = (path: string) => (/^[\w@%+=:,./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`);
+export const shellQuote = (path: string) =>
+  /^[\w@%+=:,./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
 export const literalPath = (path: string) => (/[*?[\\]|^:/.test(path) ? `:(literal)${path}` : path);
-export const shellPaths = (paths: string[]) => paths.map((path) => shellQuote(literalPath(path))).join(" ");
+export const shellPaths = (paths: string[]) =>
+  paths.map((path) => shellQuote(literalPath(path))).join(" ");
 
-export type SetupCommit = { paths: string[]; deleted: string[]; message: string; docsChecks: DocsCheck[] };
+export type SetupCommit = {
+  paths: string[];
+  deleted: string[];
+  message: string;
+  docsChecks: DocsCheck[];
+};
 
-export const setupCommitParagraphs = ({ message, docsChecks }: Pick<SetupCommit, "message" | "docsChecks">) => [message, ...(docsChecks.includes("budget") ? [INIT_DOCS_SKIP] : [])];
+export const setupCommitParagraphs = ({
+  message,
+  docsChecks,
+}: Pick<SetupCommit, "message" | "docsChecks">) => [
+  message,
+  ...(docsChecks.includes("budget") ? [INIT_DOCS_SKIP] : []),
+];
 
 export function commitCommand({ paths, deleted, ...commit }: SetupCommit) {
   const add = paths.length ? `git add -- ${shellPaths(paths)} && ` : "";
-  const message = setupCommitParagraphs(commit).map((paragraph) => `-m ${shellQuote(paragraph)}`).join(" ");
+  const message = setupCommitParagraphs(commit)
+    .map((paragraph) => `-m ${shellQuote(paragraph)}`)
+    .join(" ");
   return `${add}git commit ${message} -- ${shellPaths([...paths, ...deleted])}`;
 }
 
-const callOurHook = (name: HookName, args: string, onFailure = "exit 1") => `[ ! -e ${HOOKS_DIR}/${name} ] || ${HOOKS_DIR}/${name} ${args} || ${onFailure}`;
+const callOurHook = (name: HookName, args: string, onFailure = "exit 1") =>
+  `[ ! -e ${HOOKS_DIR}/${name} ] || ${HOOKS_DIR}/${name} ${args} || ${onFailure}`;
 
 const CHAINING_LINES: Record<HookName, string[]> = {
   "pre-commit": [callOurHook("pre-commit", '"$@"')],
   "commit-msg": [callOurHook("commit-msg", '"$1"')],
-  "pre-push": ['refs=$(mktemp) && cat >"$refs" || exit 1', callOurHook("pre-push", '"$@" <"$refs"', '{ rm -f "$refs"; exit 1; }'), 'exec <"$refs"; rm -f "$refs"'],
+  "pre-push": [
+    'refs=$(mktemp) && cat >"$refs" || exit 1',
+    callOurHook("pre-push", '"$@" <"$refs"', '{ rm -f "$refs"; exit 1; }'),
+    'exec <"$refs"; rm -f "$refs"',
+  ],
 };
 
 /** The lines that call the managed hooks from the developer's own hooks in another folder. */
 export function chainingHelp(hooksDir: string, names: readonly HookName[] = HOOK_NAMES) {
   return [
     "To run the init-bruv hooks too, add these lines right below the first line of each hook:",
-    ...names.flatMap((name) => [`  ${hooksDir}/${name}`, ...CHAINING_LINES[name].map((line) => `    ${line}`)]),
+    ...names.flatMap((name) => [
+      `  ${hooksDir}/${name}`,
+      ...CHAINING_LINES[name].map((line) => `    ${line}`),
+    ]),
     "If a hook doesn't exist yet, create it with #!/bin/sh as its first line, and run chmod +x on it.",
     "The lines are for shell scripts. In another language, run the same .githooks script with the same arguments and input, and stop if it fails.",
   ];
 }
 
 export function callsOurHook(hook: string, name: HookName) {
-  return hook.split("\n").some((line) => !/^\s*#/.test(line) && line.includes(`${HOOKS_DIR}/${name}`));
+  return hook
+    .split("\n")
+    .some((line) => !/^\s*#/.test(line) && line.includes(`${HOOKS_DIR}/${name}`));
 }

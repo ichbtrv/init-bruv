@@ -8,7 +8,8 @@ const BLUE: Rgb = [1, 33, 105];
 const INK: Rgb = [8, 8, 16];
 
 type Letters = Record<string, string[]>;
-const spell = (letters: Letters) => letters.I!.map((_, row) => [..."INIT BRUV"].map((letter) => letters[letter]![row]).join("."));
+const spell = (letters: Letters) =>
+  letters.I!.map((_, row) => [..."INIT BRUV"].map((letter) => letters[letter]![row]).join("."));
 
 type Tile = { at: number; size: number };
 
@@ -16,9 +17,15 @@ function flagCell(across: Tile, down: Tile): Cell {
   // Half blocks give each row two pixels, which a flag this small needs. Odd sizes give it a middle pixel to center on.
   const halfWidth = Math.floor((across.size - 2) / 2);
   const halfHeight = down.size - 1;
-  const pixel = (half: number) => unionJack(across.at - halfWidth, down.at * 2 + half - halfHeight, halfWidth, halfHeight);
+  const pixel = (half: number) =>
+    unionJack(across.at - halfWidth, down.at * 2 + half - halfHeight, halfWidth, halfHeight);
   const top = pixel(0);
-  return { char: "▀", plain: top === RED ? "#" : top === WHITE ? "=" : top === BLUE ? "." : " ", fg: scale(top, 0.9), bg: scale(pixel(1), 0.9) };
+  return {
+    char: "▀",
+    plain: top === RED ? "#" : top === WHITE ? "=" : top === BLUE ? "." : " ",
+    fg: scale(top, 0.9),
+    bg: scale(pixel(1), 0.9),
+  };
 }
 
 function tile(at: number, length: number, count: number) {
@@ -42,7 +49,11 @@ export function flagLines(columns: number, depth: number) {
   const height = 4;
   const count = Math.max(1, Math.floor(columns / (height * 4)));
   return paint(
-    Array.from({ length: height }, (_, y) => Array.from({ length: columns }, (_, x) => flagCell(tile(x, columns, count), { at: y, size: height }))),
+    Array.from({ length: height }, (_, y) =>
+      Array.from({ length: columns }, (_, x) =>
+        flagCell(tile(x, columns, count), { at: y, size: height }),
+      ),
+    ),
     depth,
   );
 }
@@ -58,7 +69,11 @@ const SLAB: Letters = {
   " ": ["...", "...", "...", "...", "..."],
 };
 const SLAB_TITLE = spell(SLAB);
-const FADE: readonly [Rgb, Rgb, Rgb] = [[226, 38, 60], [245, 245, 245], [62, 116, 240]];
+const FADE: readonly [Rgb, Rgb, Rgb] = [
+  [226, 38, 60],
+  [245, 245, 245],
+  [62, 116, 240],
+];
 
 export const TITLE_COLUMNS = SLAB_TITLE[0]!.length + 4;
 export const TITLE_ROWS = SLAB_TITLE.length;
@@ -68,7 +83,15 @@ export function titleLines(depth: number) {
   // This block leaves the top quarter of its cell empty, which draws the gap between stripes.
   const stripe = "▆";
   return SLAB_TITLE.map((line) =>
-    [...line].map((cell, x) => (cell !== "#" ? " " : depth < 8 ? stripe : `\x1b[38;${ansi(fade(x / (line.length - 1)), depth)}m${stripe}\x1b[0m`)).join(""),
+    [...line]
+      .map((cell, x) =>
+        cell !== "#"
+          ? " "
+          : depth < 8
+            ? stripe
+            : `\x1b[38;${ansi(fade(x / (line.length - 1)), depth)}m${stripe}\x1b[0m`,
+      )
+      .join(""),
   );
 }
 

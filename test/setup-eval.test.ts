@@ -16,7 +16,8 @@ async function gradeAfter(id: string, work: (sample: Sample) => void) {
   }
 }
 
-const edit = ({ root }: Sample, path: string, change: (text: string) => string) => writeFileSync(join(root, path), change(readFileSync(join(root, path), "utf8")));
+const edit = ({ root }: Sample, path: string, change: (text: string) => string) =>
+  writeFileSync(join(root, path), change(readFileSync(join(root, path), "utf8")));
 const passed = { doctor: [], commits: [], "developer-files": [], facts: [], unknowns: [] };
 
 it("passes a new repo that was set up as expected", async () => {
@@ -40,9 +41,16 @@ it("fails each part of a new repo that went wrong", async () => {
   });
   expect(problems.doctor).toEqual(["Root GLOSSARY.md exists"]);
   expect(problems.commits).toHaveLength(2);
-  expect(problems["developer-files"]).toEqual(expect.arrayContaining(["src/count.js was changed", "package.json was committed for the developer"]));
+  expect(problems["developer-files"]).toEqual(
+    expect.arrayContaining([
+      "src/count.js was changed",
+      "package.json was committed for the developer",
+    ]),
+  );
   expect(problems.facts).toHaveLength(6);
-  expect(problems.unknowns).toEqual(['AGENTS.md "Plans and work artifacts" was filled without a source']);
+  expect(problems.unknowns).toEqual([
+    'AGENTS.md "Plans and work artifacts" was filled without a source',
+  ]);
 });
 
 it("fails a headless run that commits, or drops what it can't fill", async () => {
@@ -53,7 +61,9 @@ it("fails a headless run that commits, or drops what it can't fill", async () =>
     sample.git("commit", "-q", "--no-verify", "-m", "docs: fill");
   });
   expect(problems.commits).toEqual(["main moved", 'the agent committed "docs: fill"']);
-  expect(problems["developer-files"]).toEqual([expect.stringContaining('AGENTS.md lost the line "- Every change')]);
+  expect(problems["developer-files"]).toEqual([
+    expect.stringContaining('AGENTS.md lost the line "- Every change'),
+  ]);
   expect(problems.unknowns).toEqual(['docs/PROJECT.md lost its section "Who it\'s for"']);
 });
 

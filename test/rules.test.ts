@@ -35,7 +35,10 @@ describe("checkCommitHeader", () => {
   });
 
   it("rejects a subject over 72 characters", () => {
-    expect(checkCommitHeader(`docs(x): ${"x".repeat(73)}`)).toEqual({ ok: false, reason: "length" });
+    expect(checkCommitHeader(`docs(x): ${"x".repeat(73)}`)).toEqual({
+      ok: false,
+      reason: "length",
+    });
   });
 });
 
@@ -44,8 +47,12 @@ describe("GitHub templates", () => {
 
   it("uses the labels that init or the labels workflow creates", () => {
     const workflow = readFileSync(join(root, ".github/workflows/labels.yml"), "utf8");
-    const created = (JSON.parse(workflow.match(/LABELS: '(.*)'/)?.[1] ?? "[]") as { name: string }[]).map((l) => l.name);
-    const used = GITHUB_FILE_PATHS["issue-templates"].flatMap((file) => (parse(readFileSync(join(root, file), "utf8"))?.labels ?? []) as string[]);
+    const created = (
+      JSON.parse(workflow.match(/LABELS: '(.*)'/)?.[1] ?? "[]") as { name: string }[]
+    ).map((l) => l.name);
+    const used = GITHUB_FILE_PATHS["issue-templates"].flatMap(
+      (file) => (parse(readFileSync(join(root, file), "utf8"))?.labels ?? []) as string[],
+    );
     expect(ISSUE_TEMPLATE_LABELS.map(({ name }) => name).sort()).toEqual(used.sort());
     expect(created).toEqual(expect.arrayContaining([...used, "needs more info"]));
   });

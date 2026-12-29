@@ -1,6 +1,11 @@
 import { Box, Text, useInput } from "ink";
 import { useState } from "react";
-import { draftOf, parseReference, type ReferenceDraft, type Scope } from "../domain/config/config-edit.ts";
+import {
+  draftOf,
+  parseReference,
+  type ReferenceDraft,
+  type Scope,
+} from "../domain/config/config-edit.ts";
 import type { Reference } from "../domain/config/config.ts";
 import { withoutLogins } from "../domain/references/same-source.ts";
 import { SCOPE_LABELS } from "./config-session.ts";
@@ -19,7 +24,14 @@ type Props = {
 
 const FIELDS = ["name", "kind", "source", "ref", "about", "scope"] as const;
 
-export function ReferenceForm({ reference, scope: initialScope, colorDepth, check, onDone, onCancel }: Props) {
+export function ReferenceForm({
+  reference,
+  scope: initialScope,
+  colorDepth,
+  check,
+  onDone,
+  onCancel,
+}: Props) {
   const [draft, setDraft] = useState<ReferenceDraft>(() => draftOf(reference));
   const [scope, setScope] = useState(initialScope);
   const [selected, setSelected] = useState(0);
@@ -35,18 +47,25 @@ export function ReferenceForm({ reference, scope: initialScope, colorDepth, chec
     else onDone(scope, result.reference);
   };
   useInput((input, key) => {
-    if (key.upArrow || (key.tab && key.shift)) setSelected((i) => (i + FIELDS.length - 1) % FIELDS.length);
+    if (key.upArrow || (key.tab && key.shift))
+      setSelected((i) => (i + FIELDS.length - 1) % FIELDS.length);
     else if (key.downArrow || key.tab) setSelected((i) => (i + 1) % FIELDS.length);
     else if (field !== "kind" && field !== "scope") return;
     else if (key.leftArrow || key.rightArrow || input === " ") {
       if (field === "scope") setScope((s) => (s === "user" ? "project" : "user"));
       else setDraft((d) => ({ ...d, kind: d.kind === "git" ? "path" : "git" }));
-    }
-    else if (key.return) submit();
+    } else if (key.return) submit();
     else if (key.escape) onCancel();
   });
 
-  const labels = { name: "Name", kind: "Type", source: draft.kind === "git" ? "Git URL" : "Folder path", ref: "Tag, branch or SHA", about: "What it's for", scope: "Saved in" };
+  const labels = {
+    name: "Name",
+    kind: "Type",
+    source: draft.kind === "git" ? "Git URL" : "Folder path",
+    ref: "Tag, branch or SHA",
+    about: "What it's for",
+    scope: "Saved in",
+  };
   return (
     <Screen
       title={reference ? `Reference: ${reference.name}` : "New reference"}
@@ -63,16 +82,25 @@ export function ReferenceForm({ reference, scope: initialScope, colorDepth, chec
             </Text>
           </Box>
           {name === "kind" ? (
-            <Text>
-              {draft.kind === "path" ? "● folder  ○ git" : "○ folder  ● git"}
-            </Text>
+            <Text>{draft.kind === "path" ? "● folder  ○ git" : "○ folder  ● git"}</Text>
           ) : name === "scope" ? (
-            <Text>{scope === "user" ? `● ${SCOPE_LABELS.user}  ○ ${SCOPE_LABELS.project}` : `○ ${SCOPE_LABELS.user}  ● ${SCOPE_LABELS.project}`}</Text>
+            <Text>
+              {scope === "user"
+                ? `● ${SCOPE_LABELS.user}  ○ ${SCOPE_LABELS.project}`
+                : `○ ${SCOPE_LABELS.user}  ● ${SCOPE_LABELS.project}`}
+            </Text>
           ) : name === field ? (
-            <TextInput key={name} initial={draft[name]} onChange={(value) => setDraft((d) => ({ ...d, [name]: value }))} onSubmit={submit} onCancel={onCancel} />
+            <TextInput
+              key={name}
+              initial={draft[name]}
+              onChange={(value) => setDraft((d) => ({ ...d, [name]: value }))}
+              onSubmit={submit}
+              onCancel={onCancel}
+            />
           ) : (
             <Text wrap="truncate" dimColor={!draft[name]}>
-              {withoutLogins(draft[name]) || (name === "ref" || name === "about" ? "optional" : "required")}
+              {withoutLogins(draft[name]) ||
+                (name === "ref" || name === "about" ? "optional" : "required")}
             </Text>
           )}
         </Box>

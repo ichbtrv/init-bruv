@@ -7,7 +7,15 @@ import { CLAUDE_SKILLS_DIR, SKILL_PATHS } from "../../domain/planning/skills.ts"
 import { INSPECTED_PATHS } from "../../domain/planning/template-files.ts";
 import { withParents } from "../../domain/rules/paths.ts";
 import { bakedProtected, HOOKS_DIR, MANAGED_SCRIPTS } from "../../domain/rules/rules.ts";
-import { changedPaths, currentBranch, git, hasCommits, headCommit, isGitRepoAt, partialCommitBlocker } from "../git/git.ts";
+import {
+  changedPaths,
+  currentBranch,
+  git,
+  hasCommits,
+  headCommit,
+  isGitRepoAt,
+  partialCommitBlocker,
+} from "../git/git.ts";
 import { readDefaultHooks, readHooksPath } from "../git/hooks.ts";
 import { readGithubDescription } from "../github/github.ts";
 import { readManagedChecks } from "./managed-hooks.ts";
@@ -15,7 +23,10 @@ import { isExecutable, readIfExists, readOrEmpty } from "./project-files.ts";
 import { isLink } from "./safe-files.ts";
 import { readSkillPaths } from "./skill-files.ts";
 
-export function readRepoState(root: string, { askGithub = true }: { askGithub?: boolean } = {}): RepoState {
+export function readRepoState(
+  root: string,
+  { askGithub = true }: { askGithub?: boolean } = {},
+): RepoState {
   const scripts = MANAGED_SCRIPTS.map((name) => `${HOOKS_DIR}/${name}`);
   const isGitRepo = isGitRepoAt(root);
   const origin = isGitRepo ? git(root, ["remote", "get-url", "origin"]) : undefined;
@@ -30,9 +41,21 @@ export function readRepoState(root: string, { askGithub = true }: { askGithub?: 
     headBranch: isGitRepo ? currentBranch(root) : undefined,
     headCommit: isGitRepo ? headCommit(root) : undefined,
     partialCommitBlockedBy: isGitRepo ? partialCommitBlocker(root) : undefined,
-    existing: new Set([...INSPECTED_PATHS.filter((p) => existsSync(join(root, p))), ...skills.existing]),
+    existing: new Set([
+      ...INSPECTED_PATHS.filter((p) => existsSync(join(root, p))),
+      ...skills.existing,
+    ]),
     linksAllSkills: skills.linksAllSkills,
-    links: new Set([...INSPECTED_PATHS, CI_WORKFLOW_PATH, ...Object.values(SKILL_PATHS).flat(), CLAUDE_SKILLS_DIR].flatMap(withParents).filter((path) => isLink(join(root, path)))),
+    links: new Set(
+      [
+        ...INSPECTED_PATHS,
+        CI_WORKFLOW_PATH,
+        ...Object.values(SKILL_PATHS).flat(),
+        CLAUDE_SKILLS_DIR,
+      ]
+        .flatMap(withParents)
+        .filter((path) => isLink(join(root, path))),
+    ),
     folderName: basename(root),
     packageName: readPackageField(root, "name"),
     description: readDescription(root, askGithub ? origin : undefined),
@@ -41,7 +64,17 @@ export function readRepoState(root: string, { askGithub = true }: { askGithub?: 
     githubTemplates: readGithubTemplates(root),
     managedProtected: bakedProtected(readOrEmpty(join(root, HOOKS_DIR, "commit-msg"))),
     ...readManagedChecks(root),
-    scripts: new Map(scripts.filter((path) => existsSync(join(root, path))).map((path) => [path, { content: readFileSync(join(root, path), "utf8"), executable: isExecutable(join(root, path)) }])),
+    scripts: new Map(
+      scripts
+        .filter((path) => existsSync(join(root, path)))
+        .map((path) => [
+          path,
+          {
+            content: readFileSync(join(root, path), "utf8"),
+            executable: isExecutable(join(root, path)),
+          },
+        ]),
+    ),
     stagedPaths: isGitRepo ? changedPaths(root, ["--cached"]) : new Set(),
     unstagedScripts: isGitRepo ? changedPaths(root, ["--", HOOKS_DIR]) : new Set(),
   };
@@ -63,8 +96,11 @@ function readGithubTemplates(root: string): RepoState["githubTemplates"] {
       return [];
     }
   };
-  const named = (dirs: string[], pattern: RegExp) => dirs.flatMap(list).find((path) => pattern.test(basename(path)));
-  const issues = list(ISSUE_TEMPLATES_DIR).length ? ISSUE_TEMPLATES_DIR : named(["", ".github", "docs"], /^issue_template\.md$/i);
+  const named = (dirs: string[], pattern: RegExp) =>
+    dirs.flatMap(list).find((path) => pattern.test(basename(path)));
+  const issues = list(ISSUE_TEMPLATES_DIR).length
+    ? ISSUE_TEMPLATES_DIR
+    : named(["", ".github", "docs"], /^issue_template\.md$/i);
   const pr = named(["", ".github", "docs"], /^pull_request_template(\.(md|txt))?$/i);
   return { ...(issues && { "issue-templates": issues }), ...(pr && { "pr-template": pr }) };
 }

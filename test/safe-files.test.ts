@@ -1,4 +1,13 @@
-import { chmodSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { syncReferences } from "../src/application/references/references.ts";
@@ -19,10 +28,26 @@ const write = (root: string, path: string, content = "mine\n") => {
   writeFileSync(join(root, path), content);
 };
 
-const contents = (dir: string) => readdirSync(dir, { recursive: true, encoding: "utf8", withFileTypes: true }).map((entry) => [join(entry.parentPath, entry.name), entry.isFile() ? readFileSync(join(entry.parentPath, entry.name), "utf8") : ""]).sort();
+const contents = (dir: string) =>
+  readdirSync(dir, { recursive: true, encoding: "utf8", withFileTypes: true })
+    .map((entry) => [
+      join(entry.parentPath, entry.name),
+      entry.isFile() ? readFileSync(join(entry.parentPath, entry.name), "utf8") : "",
+    ])
+    .sort();
 
-const create = (path: string): Operation => ({ kind: "create", owner: "human", path, content: "ours\n" });
-const update = (path: string): Operation => ({ kind: "update", owner: "managed", path, content: "ours\n" });
+const create = (path: string): Operation => ({
+  kind: "create",
+  owner: "human",
+  path,
+  content: "ours\n",
+});
+const update = (path: string): Operation => ({
+  kind: "update",
+  owner: "managed",
+  path,
+  content: "ours\n",
+});
 const link = (path: string): Operation => ({ kind: "link", owner: "human", path, target: "../x" });
 
 it("never writes through a symlinked folder or file, or to a path outside the project", () => {
@@ -46,7 +71,9 @@ it("never writes through a symlinked folder or file, or to a path outside the pr
       symlinkSync(join(outside, to), join(root, linked));
     }
     const before = contents(parent);
-    expect(() => apply(root, [op]), JSON.stringify(op)).toThrow(linked ? `${linked} is a symlink` : "leads outside the project");
+    expect(() => apply(root, [op]), JSON.stringify(op)).toThrow(
+      linked ? `${linked} is a symlink` : "leads outside the project",
+    );
     expect(contents(parent)).toEqual(before);
   }
 });
@@ -66,7 +93,11 @@ it("refs changes nothing when .references/ is a symlink", () => {
   write(repo, ".init-bruv.yaml", `references:\n  - name: notes\n    path: ${source}\n`);
   symlinkSync(outside, join(repo, ".references"));
   const before = contents(outside);
-  for (const dryRun of [true, false]) expect(syncReferences(repo, { dryRun })).toEqual({ lines: [expect.stringContaining(".references is a symlink")], status: "invalid" });
+  for (const dryRun of [true, false])
+    expect(syncReferences(repo, { dryRun })).toEqual({
+      lines: [expect.stringContaining(".references is a symlink")],
+      status: "invalid",
+    });
   expect(contents(outside)).toEqual(before);
 });
 
@@ -105,7 +136,8 @@ describe("replacing a file", () => {
   const breakWrites = (name: string, broken: "write" | "rename") => {
     const { writeFileSync: realWrite, renameSync: realRename } = real;
     vi.mocked(writeFileSync).mockImplementation((file, content, options) => {
-      if (broken !== "write" || !String(file).includes(name)) return realWrite(file, content, options);
+      if (broken !== "write" || !String(file).includes(name))
+        return realWrite(file, content, options);
       realWrite(file, String(content).slice(0, 2), options);
       throw new Error("disk is full");
     });
@@ -119,25 +151,36 @@ describe("replacing a file", () => {
     vi.mocked(renameSync).mockImplementation(real.renameSync);
   });
 
-  it.each([["write", "disk is full"], ["rename", "can't rename"]] as const)("keeps the old file and leaves no other behind when the %s fails", (broken, message) => {
-    const [repo, source] = [tempRepo(), tempDir()];
-    write(source, "note.txt");
-    write(repo, ".init-bruv.yaml", `references:\n  - name: notes\n    path: ${source}\n`);
-    write(repo, ".references/README.md");
-    write(repo, ".githooks/pre-commit");
-    chmodSync(join(repo, ".githooks/pre-commit"), 0o755);
+  it.each([
+    ["write", "disk is full"],
+    ["rename", "can't rename"],
+  ] as const)(
+    "keeps the old file and leaves no other behind when the %s fails",
+    (broken, message) => {
+      const [repo, source] = [tempRepo(), tempDir()];
+      write(source, "note.txt");
+      write(repo, ".init-bruv.yaml", `references:\n  - name: notes\n    path: ${source}\n`);
+      write(repo, ".references/README.md");
+      write(repo, ".githooks/pre-commit");
+      chmodSync(join(repo, ".githooks/pre-commit"), 0o755);
 
-    breakWrites("pre-commit", broken);
-    expect(() => apply(repo, [update(".githooks/pre-commit")])).toThrow(message);
-    breakWrites("README.md", broken);
-    expect(() => syncReferences(repo, { dryRun: false })).toThrow(message);
+      breakWrites("pre-commit", broken);
+      expect(() => apply(repo, [update(".githooks/pre-commit")])).toThrow(message);
+      breakWrites("README.md", broken);
+      expect(() => syncReferences(repo, { dryRun: false })).toThrow(message);
 
-    expect(readFileSync(join(repo, ".githooks/pre-commit"), "utf8")).toBe("mine\n");
-    expect(statSync(join(repo, ".githooks/pre-commit")).mode & 0o777).toBe(0o755);
-    expect(readdirSync(join(repo, ".githooks"))).toEqual(["pre-commit"]);
-    expect(readFileSync(join(repo, ".references/README.md"), "utf8")).toBe("mine\n");
-    expect(readdirSync(join(repo, ".references")).sort()).toEqual([".gitignore", ".ignore", "README.md", "notes"]);
-  });
+      expect(readFileSync(join(repo, ".githooks/pre-commit"), "utf8")).toBe("mine\n");
+      expect(statSync(join(repo, ".githooks/pre-commit")).mode & 0o777).toBe(0o755);
+      expect(readdirSync(join(repo, ".githooks"))).toEqual(["pre-commit"]);
+      expect(readFileSync(join(repo, ".references/README.md"), "utf8")).toBe("mine\n");
+      expect(readdirSync(join(repo, ".references")).sort()).toEqual([
+        ".gitignore",
+        ".ignore",
+        "README.md",
+        "notes",
+      ]);
+    },
+  );
 
   it("writes all of the new hook and makes it executable", () => {
     const repo = tempRepo();

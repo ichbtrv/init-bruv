@@ -8,17 +8,9 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "rewriteRelativeImportExtensions": true
   },
-  "include": [
-    "src",
-    "test",
-    "evals"
-  ],
-  "exclude": [
-    "evals/fixtures"
-  ]
+  "include": ["src", "test", "evals"],
+  "exclude": ["evals/fixtures"]
 }

@@ -1,8 +1,27 @@
 import { Box, Text, useInput } from "ink";
 import { type ReactNode, useState } from "react";
-import { effective, formatValue, nextChoice, type OptionKey, OPTIONS, parseOption, referenceLabel, type Scope, setOption } from "../domain/config/config-edit.ts";
+import {
+  effective,
+  formatValue,
+  nextChoice,
+  type OptionKey,
+  OPTIONS,
+  parseOption,
+  referenceLabel,
+  type Scope,
+  setOption,
+} from "../domain/config/config-edit.ts";
 import { type ConfigLayer, formatConfigError, mergeConfigs } from "../domain/config/config.ts";
-import { namedSkills, parseSkillRequest, skillName, type SkillRequest, SKILLS, type SkillSource, skillSources, sourceLabel } from "../domain/planning/skills.ts";
+import {
+  namedSkills,
+  parseSkillRequest,
+  skillName,
+  type SkillRequest,
+  SKILLS,
+  type SkillSource,
+  skillSources,
+  sourceLabel,
+} from "../domain/planning/skills.ts";
 import { CiCommandsPicker } from "./CiCommandsPicker.tsx";
 import { type ConfigSession, SCOPE_LABELS, SCOPES, type Status } from "./config-session.ts";
 import { DocsChecksPicker } from "./DocsChecksPicker.tsx";
@@ -23,7 +42,11 @@ type Props = {
   onBack: () => void;
 };
 type ListKey = "docsChecks" | "ciCommands" | "githubFiles" | "skills";
-type Mode = { kind: "list" } | { kind: "text"; key: OptionKey } | { kind: "pick"; key: ListKey } | { kind: "leave" };
+type Mode =
+  | { kind: "list" }
+  | { kind: "text"; key: OptionKey }
+  | { kind: "pick"; key: ListKey }
+  | { kind: "leave" };
 
 const COLUMNS = { label: 22, own: "38%" };
 
@@ -50,21 +73,30 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
 
   useInput(
     (input, key) => {
-      if (key.upArrow || input === "k") return onView({ scope, row: (row + rowCount - 1) % rowCount });
+      if (key.upArrow || input === "k")
+        return onView({ scope, row: (row + rowCount - 1) % rowCount });
       if (key.downArrow || input === "j") return onView({ scope, row: (row + 1) % rowCount });
       if (key.tab) return onView({ scope: scope === "user" ? "project" : "user", row });
-      if (key.escape || input === "q") return changed.length && !dryRun ? setMode({ kind: "leave" }) : onBack();
+      if (key.escape || input === "q")
+        return changed.length && !dryRun ? setMode({ kind: "leave" }) : onBack();
       if (input === "s") return setStatus(session.save());
       const change = key.return || input === " ";
       if (!option) return change ? onReferences(references[row - OPTIONS.length]?.name) : undefined;
       if (!change && input !== "x") return;
-      if (source.errors.length) return setStatus({ text: "This file has errors. Fix them by hand first.", bad: true });
+      if (source.errors.length)
+        return setStatus({ text: "This file has errors. Fix them by hand first.", bad: true });
       if (input === "x") update(setOption(layer, option.key, undefined));
-      else if (option.choices) update(setOption(layer, option.key, nextChoice(option.choices, layer[option.key])));
+      else if (option.choices)
+        update(setOption(layer, option.key, nextChoice(option.choices, layer[option.key])));
       else if (option.key === "skills") {
         setNewSkills([]);
         setMode({ kind: "pick", key: option.key });
-      } else if (option.key === "docsChecks" || option.key === "ciCommands" || option.key === "githubFiles") setMode({ kind: "pick", key: option.key });
+      } else if (
+        option.key === "docsChecks" ||
+        option.key === "ciCommands" ||
+        option.key === "githubFiles"
+      )
+        setMode({ kind: "pick", key: option.key });
       else setMode({ kind: "text", key: option.key });
     },
     { isActive: mode.kind === "list" },
@@ -80,20 +112,34 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
         setMode({ kind: "list" });
       },
     };
-    if (key === "docsChecks") return <DocsChecksPicker initial={layer.docsChecks ?? []} {...props} />;
-    if (key === "ciCommands") return <CiCommandsPicker suggested={[]} initial={layer.ciCommands ?? []} {...props} />;
+    if (key === "docsChecks")
+      return <DocsChecksPicker initial={layer.docsChecks ?? []} {...props} />;
+    if (key === "ciCommands")
+      return <CiCommandsPicker suggested={[]} initial={layer.ciCommands ?? []} {...props} />;
     if (key === "skills") {
       const known = [...skillSources(layer.skills), ...newSkills];
       const addSkill = (request: SkillRequest) => {
         const parsed = parseSkillRequest(request);
         if ("problem" in parsed) return parsed;
         const { skill } = parsed;
-        if ([...SKILLS, ...known.map(skillName)].includes(skill.name)) return { problem: `${skill.name} is already in the list.` };
+        if ([...SKILLS, ...known.map(skillName)].includes(skill.name))
+          return { problem: `${skill.name} is already in the list.` };
         setNewSkills([...newSkills, skill]);
         return skill;
       };
-      const outside = known.map((skill) => ({ name: skill.name, help: `from ${sourceLabel(skill)}` }));
-      return <SkillsPicker {...props} outside={outside} initial={(layer.skills ?? []).map(skillName)} onAdd={addSkill} onDone={(names) => props.onDone(namedSkills(names, known))} />;
+      const outside = known.map((skill) => ({
+        name: skill.name,
+        help: `from ${sourceLabel(skill)}`,
+      }));
+      return (
+        <SkillsPicker
+          {...props}
+          outside={outside}
+          initial={(layer.skills ?? []).map(skillName)}
+          onAdd={addSkill}
+          onDone={(names) => props.onDone(namedSkills(names, known))}
+        />
+      );
     }
     return <GithubFilesPicker initial={layer.githubFiles ?? []} {...props} />;
   }
@@ -135,10 +181,20 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
         selected={OPTIONS.length + i === row}
         label={`ref: ${ref.name}`}
         own={<Text wrap="truncate">{referenceLabel(ref)}</Text>}
-        result={scope === "user" && draft.project.references?.some((r) => r.name === ref.name) ? "replaced by project" : (ref.about ?? "")}
+        result={
+          scope === "user" && draft.project.references?.some((r) => r.name === ref.name)
+            ? "replaced by project"
+            : (ref.about ?? "")
+        }
       />
     )),
-    <Row key="references" selected={row === rowCount - 1} label="Manage references →" own={<Text> </Text>} result={merged.length ? `${merged.length} in effect` : "none yet"} />,
+    <Row
+      key="references"
+      selected={row === rowCount - 1}
+      label="Manage references →"
+      own={<Text> </Text>}
+      result={merged.length ? `${merged.length} in effect` : "none yet"}
+    />,
   ];
   // The tabs, file, header, help and status lines around the list.
   const list = visible(rows, row, Math.max(1, body - 8));
@@ -147,7 +203,11 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
   return (
     <Screen
       title={`Config${changed.length ? "  ● unsaved changes" : ""}${dryRun ? "  (dry run)" : ""}`}
-      keys={mode.kind === "text" ? "enter done · esc cancel · empty clears it" : `↑↓ move · enter ${option ? "change · x clear" : "open"} · tab switch file · s save · esc back`}
+      keys={
+        mode.kind === "text"
+          ? "enter done · esc cancel · empty clears it"
+          : `↑↓ move · enter ${option ? "change · x clear" : "open"} · tab switch file · s save · esc back`
+      }
       colorDepth={colorDepth}
       flags={flags}
     >
@@ -167,7 +227,9 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
       </Text>
       <Box marginTop={1}>
         <Box width={COLUMNS.label} flexShrink={0}>
-          <Text dimColor>{`  Option${list.items.length < rows.length ? ` ${list.start + 1}–${list.start + list.items.length} of ${rows.length}` : ""}`}</Text>
+          <Text
+            dimColor
+          >{`  Option${list.items.length < rows.length ? ` ${list.start + 1}–${list.start + list.items.length} of ${rows.length}` : ""}`}</Text>
         </Box>
         <Box width={COLUMNS.own}>
           <Text dimColor>In this file</Text>
@@ -178,7 +240,10 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
       </Box>
       {list.items}
       <Box marginTop={1} flexDirection="column">
-        <Text dimColor>{option?.help ?? "Repos and folders for agents to read. Add, edit, remove and sync them on their own page."}</Text>
+        <Text dimColor>
+          {option?.help ??
+            "Repos and folders for agents to read. Add, edit, remove and sync them on their own page."}
+        </Text>
         {mode.kind === "leave" ? (
           <SavePrompt
             question="Save your changes?"
@@ -201,7 +266,17 @@ export function ConfigScreen({ session, view, colorDepth, onView, onReferences, 
   );
 }
 
-function Row({ selected, label, own, result }: { selected: boolean; label: string; own: ReactNode; result: string }) {
+function Row({
+  selected,
+  label,
+  own,
+  result,
+}: {
+  selected: boolean;
+  label: string;
+  own: ReactNode;
+  result: string;
+}) {
   return (
     <Box>
       <Box width={COLUMNS.label} flexShrink={0}>

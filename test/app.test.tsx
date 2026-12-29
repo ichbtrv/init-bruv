@@ -24,18 +24,43 @@ async function open(dryRun = false) {
   const readSetup = () => {
     const { config, errors } = loadConfig(readConfigFiles(root, env));
     const state = readRepoState(root);
-    return errors[0] ? { problem: formatConfigError(errors[0]) } : { state, config, answers: defaultAnswers(state, {}, true, config), sources: {}, agents: [], templates };
+    return errors[0]
+      ? { problem: formatConfigError(errors[0]) }
+      : {
+          state,
+          config,
+          answers: defaultAnswers(state, {}, true, config),
+          sources: {},
+          agents: [],
+          templates,
+        };
   };
   const runRefs = vi.fn(() => "added ink");
   const add = vi.fn(() => "Added.");
   const remove = vi.fn(() => "Removed mine.");
   const skillActions = {
-    list: () => [{ name: "test-audit", source: "built in", inProject: false }, { name: "mine", source: "~/mine", inProject: true }],
+    list: () => [
+      { name: "test-audit", source: "built in", inProject: false },
+      { name: "mine", source: "~/mine", inProject: true },
+    ],
     preview: () => ({ lines: ["create .agents/skills/test-audit/SKILL.md"], add }),
     remove,
   };
   const app = render(
-    <App root={root} start="menu" dryRun={dryRun} colorDepth={1} readConfig={() => readConfigSources(root, env)} readRefStatus={() => ({ ink: "missing" })} runDoctor={() => "✓ fine"} runRefs={runRefs} loadSkill={() => ({ problem: "" })} skillActions={skillActions} readSetup={readSetup} onSetup={onSetup} />,
+    <App
+      root={root}
+      start="menu"
+      dryRun={dryRun}
+      colorDepth={1}
+      readConfig={() => readConfigSources(root, env)}
+      readRefStatus={() => ({ ink: "missing" })}
+      runDoctor={() => "✓ fine"}
+      runRefs={runRefs}
+      loadSkill={() => ({ problem: "" })}
+      skillActions={skillActions}
+      readSetup={readSetup}
+      onSetup={onSetup}
+    />,
   );
   await tick();
   const press = async (...keys: string[]) => {
@@ -44,7 +69,17 @@ async function open(dryRun = false) {
       await tick();
     }
   };
-  return { root, onSetup, runRefs, add, remove, press, frame: () => app.lastFrame() ?? "", user: join(root, "init-bruv/config.yaml"), project: join(root, ".init-bruv.yaml") };
+  return {
+    root,
+    onSetup,
+    runRefs,
+    add,
+    remove,
+    press,
+    frame: () => app.lastFrame() ?? "",
+    user: join(root, "init-bruv/config.yaml"),
+    project: join(root, ".init-bruv.yaml"),
+  };
 }
 
 it("sets up a project from the menu, and esc goes back there", async () => {
@@ -60,16 +95,21 @@ it("sets up a project from the menu, and esc goes back there", async () => {
   await press(ENTER, ENTER);
   expect(frame()).toContain("from-config");
   await press(UP, ENTER, ENTER);
-  expect(onSetup).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ name: "from-config" }));
+  expect(onSetup).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ name: "from-config" }),
+  );
 });
 
 it("shows every option at once, and saves edits to the file they were made in", async () => {
   const { press, frame, user, project } = await open();
   await press(DOWN, ENTER);
-  for (const label of ["Protected branches", "GitHub repo", "Agent for the docs"]) expect(frame()).toContain(label);
+  for (const label of ["Protected branches", "GitHub repo", "Agent for the docs"])
+    expect(frame()).toContain(label);
   expect(frame()).toMatch(/Option 1–10 of \d+/);
   await press(UP);
-  for (const label of ["Project name", "Description", "Manage references →"]) expect(frame()).toContain(label);
+  for (const label of ["Project name", "Description", "Manage references →"])
+    expect(frame()).toContain(label);
   await press(DOWN);
   await press(ENTER, "main, dev", ENTER, DOWN, " ", " ");
   expect(frame()).toMatch(/GitHub repo +no +no {2}\(user\)/);
@@ -94,12 +134,16 @@ it("adds, saves, syncs and removes references on their own page", async () => {
   expect(runRefs).not.toHaveBeenCalled();
   await press("y");
   await vi.waitFor(() => expect(frame()).toContain("added ink"));
-  expect(readFileSync(user, "utf8")).toBe("references:\n  - name: ink\n    git: https://x.dev/ink.git\n");
+  expect(readFileSync(user, "utf8")).toBe(
+    "references:\n  - name: ink\n    git: https://x.dev/ink.git\n",
+  );
 
   // Moving it to the project file takes it out of the user file.
   await press(ENTER, ENTER, UP, " ", ENTER, "s");
   expect(readFileSync(user, "utf8").trim()).toBe("");
-  expect(readFileSync(project, "utf8")).toBe("references:\n  - name: ink\n    git: https://x.dev/ink.git\n");
+  expect(readFileSync(project, "utf8")).toBe(
+    "references:\n  - name: ink\n    git: https://x.dev/ink.git\n",
+  );
   await press("x", "s");
   expect(readFileSync(project, "utf8").trim()).toBe("");
 });
@@ -151,14 +195,18 @@ it("shows a login in a URL only while it is edited, and keeps it when saving", a
   await press(DOWN, DOWN);
   expect(frame()).toContain(url);
   await press(DOWN, "v1", ENTER, "s");
-  expect(readFileSync(user, "utf8")).toBe(`references:\n  - name: ink\n    git: ${url}\n    ref: v1\n`);
+  expect(readFileSync(user, "utf8")).toBe(
+    `references:\n  - name: ink\n    git: ${url}\n    ref: v1\n`,
+  );
 
   const skills = await open();
   await skills.press(DOWN, DOWN, DOWN, ENTER, UP, ENTER, url);
   expect(skills.frame()).toContain(url);
   await skills.press(DOWN);
   hidden.push(skills.frame());
-  expect(hidden.map((page) => ({ shown: page.includes(shown), login: page.includes("fake") }))).toEqual(hidden.map(() => ({ shown: true, login: false })));
+  expect(
+    hidden.map((page) => ({ shown: page.includes(shown), login: page.includes("fake") })),
+  ).toEqual(hidden.map(() => ({ shown: true, login: false })));
 });
 
 it("numbers the menu only when the setting is on", async () => {

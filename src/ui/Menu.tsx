@@ -4,7 +4,11 @@ import { Screen, useBodyRows } from "./Screen.tsx";
 import { TITLE_COLUMNS, TITLE_ROWS, titleLines } from "./banner-art.ts";
 
 const ITEMS = [
-  { key: "init", label: "Set up this project", help: "Write AGENTS.md, docs/ and the git hooks. Safe to re-run." },
+  {
+    key: "init",
+    label: "Set up this project",
+    help: "Write AGENTS.md, docs/ and the git hooks. Safe to re-run.",
+  },
   { key: "config", label: "Config", help: "See and change every default." },
   { key: "references", label: "References", help: "Add, edit and sync what agents can read." },
   { key: "skills", label: "Skills", help: "See, add and remove what agents can follow." },
@@ -14,7 +18,14 @@ const ITEMS = [
 ] as const;
 export type MenuChoice = (typeof ITEMS)[number]["key"];
 
-type Props = { root: string; dryRun: boolean; numbers: boolean; colorDepth: number; initial: MenuChoice; onChoose: (choice: MenuChoice) => void };
+type Props = {
+  root: string;
+  dryRun: boolean;
+  numbers: boolean;
+  colorDepth: number;
+  initial: MenuChoice;
+  onChoose: (choice: MenuChoice) => void;
+};
 
 export function Menu({ root, dryRun, numbers, colorDepth, initial, onChoose }: Props) {
   const [selected, setSelected] = useState(() => ITEMS.findIndex(({ key }) => key === initial));

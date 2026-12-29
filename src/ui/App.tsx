@@ -18,7 +18,11 @@ type Page =
   | { kind: "setup"; setup: Setup }
   | { kind: "setup-problem"; text: string }
   | { kind: "menu" | "config" | "skills" | "doctor" | "settings" }
-  | { kind: "references"; from: "menu" | "config"; focus: { scope: Scope; name: string | undefined } };
+  | {
+      kind: "references";
+      from: "menu" | "config";
+      focus: { scope: Scope; name: string | undefined };
+    };
 type Props = {
   root: string;
   /** Config and setup opened on their own exit when they close; otherwise pages return to the menu. */
@@ -36,12 +40,27 @@ type Props = {
   onSetup: (setup: Setup, answers: Answers) => void;
 };
 
-export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus, runDoctor, runRefs, loadSkill, skillActions, readSetup, onSetup }: Props) {
+export function App({
+  root,
+  start,
+  dryRun,
+  colorDepth,
+  readConfig,
+  readRefStatus,
+  runDoctor,
+  runRefs,
+  loadSkill,
+  skillActions,
+  readSetup,
+  onSetup,
+}: Props) {
   const { exit } = useApp();
   const session = useConfigSession(readConfig, dryRun);
   const setupPage = (): Page => {
     const setup = readSetup();
-    return "problem" in setup ? { kind: "setup-problem", text: setup.problem } : { kind: "setup", setup };
+    return "problem" in setup
+      ? { kind: "setup-problem", text: setup.problem }
+      : { kind: "setup", setup };
   };
   const [page, setPage] = useState<Page>(() => (start === "setup" ? setupPage() : { kind: start }));
   const [last, setLast] = useState<MenuChoice>("init");
@@ -58,12 +77,25 @@ export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus
     session.reload();
     setLast(choice);
     if (choice === "init") return setPage(setupPage());
-    setPage(choice === "references" ? { kind: choice, from: "menu", focus: { scope: "user", name: undefined } } : { kind: choice });
+    setPage(
+      choice === "references"
+        ? { kind: choice, from: "menu", focus: { scope: "user", name: undefined } }
+        : { kind: choice },
+    );
   };
 
   switch (page.kind) {
     case "menu":
-      return <Menu root={root} dryRun={dryRun} numbers={effective("menuNumbers", session.draft)?.value === true} colorDepth={colorDepth} initial={last} onChoose={choose} />;
+      return (
+        <Menu
+          root={root}
+          dryRun={dryRun}
+          numbers={effective("menuNumbers", session.draft)?.value === true}
+          colorDepth={colorDepth}
+          initial={last}
+          onChoose={choose}
+        />
+      );
     case "setup":
       return (
         <SetupScreen
@@ -79,7 +111,15 @@ export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus
         />
       );
     case "setup-problem":
-      return <Report title="Set up this project" busy=" " colorDepth={colorDepth} load={() => page.text} onBack={toMenu} />;
+      return (
+        <Report
+          title="Set up this project"
+          busy=" "
+          colorDepth={colorDepth}
+          load={() => page.text}
+          onBack={toMenu}
+        />
+      );
     case "config":
       return (
         <ConfigScreen
@@ -87,7 +127,13 @@ export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus
           view={configView}
           colorDepth={colorDepth}
           onView={setConfigView}
-          onReferences={(name) => setPage({ kind: "references", from: "config", focus: { scope: configView.scope, name } })}
+          onReferences={(name) =>
+            setPage({
+              kind: "references",
+              from: "config",
+              focus: { scope: configView.scope, name },
+            })
+          }
           onBack={toMenu}
         />
       );
@@ -104,10 +150,25 @@ export function App({ root, start, dryRun, colorDepth, readConfig, readRefStatus
         />
       );
     case "skills":
-      return <SkillsScreen actions={skillActions} dryRun={dryRun} colorDepth={colorDepth} onBack={toMenu} />;
+      return (
+        <SkillsScreen
+          actions={skillActions}
+          dryRun={dryRun}
+          colorDepth={colorDepth}
+          onBack={toMenu}
+        />
+      );
     case "settings":
       return <SettingsScreen session={session} colorDepth={colorDepth} onBack={toMenu} />;
     case "doctor":
-      return <Report title="Doctor" busy="Checking…" colorDepth={colorDepth} load={runDoctor} onBack={toMenu} />;
+      return (
+        <Report
+          title="Doctor"
+          busy="Checking…"
+          colorDepth={colorDepth}
+          load={runDoctor}
+          onBack={toMenu}
+        />
+      );
   }
 }

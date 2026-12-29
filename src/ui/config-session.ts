@@ -7,7 +7,10 @@ export const SCOPES: readonly Scope[] = ["user", "project"];
 export const SCOPE_LABELS = { user: "Your defaults", project: "This project" };
 export type Status = { text: string; bad?: boolean };
 
-const layersOf = (sources: ConfigSources) => ({ user: sources.user.layer, project: sources.project.layer });
+const layersOf = (sources: ConfigSources) => ({
+  user: sources.user.layer,
+  project: sources.project.layer,
+});
 
 /** The unsaved edits that the config and references screens share. */
 export function useConfigSession(read: () => ConfigSources, dryRun: boolean) {
@@ -29,9 +32,14 @@ export function useConfigSession(read: () => ConfigSources, dryRun: boolean) {
       problem = error instanceof Error ? error.message : String(error);
     }
     const fresh = read();
-    setSources({ user: saved.includes("user") ? fresh.user : sources.user, project: saved.includes("project") ? fresh.project : sources.project });
+    setSources({
+      user: saved.includes("user") ? fresh.user : sources.user,
+      project: saved.includes("project") ? fresh.project : sources.project,
+    });
     const files = saved.map((scope) => sources[scope].file).join(" and ");
-    return problem ? { text: `${problem}${files ? ` (${files} was saved.)` : ""}`, bad: true } : { text: `Saved ${files}` };
+    return problem
+      ? { text: `${problem}${files ? ` (${files} was saved.)` : ""}`, bad: true }
+      : { text: `Saved ${files}` };
   };
 
   return {
@@ -40,7 +48,8 @@ export function useConfigSession(read: () => ConfigSources, dryRun: boolean) {
     changed,
     dryRun,
     save,
-    update: (layers: Partial<Record<Scope, ConfigLayer>>) => setDraft((old) => ({ ...old, ...layers })),
+    update: (layers: Partial<Record<Scope, ConfigLayer>>) =>
+      setDraft((old) => ({ ...old, ...layers })),
     /** Drops unsaved edits and reads the files again. */
     reload: () => {
       const fresh = read();

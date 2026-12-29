@@ -8,13 +8,35 @@ import { readRepoState } from "../src/infrastructure/filesystem/repo-state.ts";
 import { templates } from "../src/infrastructure/filesystem/templates.ts";
 import { run, tempDir, tempRepo } from "./helpers.ts";
 
-const answers = { name: "demo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers = {
+  name: "demo",
+  description: "",
+  protected: ["main", "master"],
+  docsChecks: [],
+  docsMaxBytes: 20_000,
+  architectureChecks: false,
+  regressionTests: false,
+  pushChecks: false,
+  ci: false,
+  ciCommands: [],
+  releases: false,
+  githubFiles: [],
+  skills: [],
+  github: false,
+  fill: undefined,
+};
 
 function setup(withPackageJson = false) {
   const repo = tempRepo();
   if (withPackageJson) write(repo, "package.json", "{}\n");
   // These tests make the first commit themselves, the way a repo with history would.
-  apply(repo, plan(readRepoState(repo), answers, { interactive: false, templates }).ops.filter((op) => op.kind !== "git-commit"), () => 0);
+  apply(
+    repo,
+    plan(readRepoState(repo), answers, { interactive: false, templates }).ops.filter(
+      (op) => op.kind !== "git-commit",
+    ),
+    () => 0,
+  );
   return repo;
 }
 
@@ -24,7 +46,8 @@ function write(repo: string, path: string, content = "x\n") {
 }
 
 const git = (repo: string, ...args: string[]) => run(repo, "git", args);
-const commit = (repo: string, ...messages: string[]) => git(repo, "commit", "-q", ...messages.flatMap((m) => ["-m", m]));
+const commit = (repo: string, ...messages: string[]) =>
+  git(repo, "commit", "-q", ...messages.flatMap((m) => ["-m", m]));
 
 function onBranch(withPackageJson = false) {
   const repo = setup(withPackageJson);
@@ -62,17 +85,26 @@ describe("commit-msg hook", () => {
     const repo = onBranch();
     const name = 'x$(touch${IFS}ran)`touch${IFS}ran`";touch${IFS}ran;"';
     const names = [name, "a\u00a0b"];
-    const planFor = () => plan(readRepoState(repo), { ...answers, protected: names }, { interactive: false, templates }).ops;
-    apply(repo, planFor().filter(({ kind }) => kind === "update"));
+    const planFor = () =>
+      plan(readRepoState(repo), { ...answers, protected: names }, { interactive: false, templates })
+        .ops;
+    apply(
+      repo,
+      planFor().filter(({ kind }) => kind === "update"),
+    );
 
     git(repo, "add", "-A");
     expect(commit(repo, "chore: protect more branches")).toEqual({ status: 0, out: "" });
     const remote = tempDir();
     git(remote, "init", "-q", "--bare");
     git(repo, "remote", "add", "origin", remote);
-    expect(git(repo, "push", "-q", "origin", `HEAD:refs/heads/${name}`).out).toContain(`pre-push: '${name}' is protected`);
+    expect(git(repo, "push", "-q", "origin", `HEAD:refs/heads/${name}`).out).toContain(
+      `pre-push: '${name}' is protected`,
+    );
     git(repo, "switch", "-q", "-c", name);
-    expect(git(repo, "commit", "--allow-empty", "-m", "feat: add nothing").out).toContain(`'${name}' is protected`);
+    expect(git(repo, "commit", "--allow-empty", "-m", "feat: add nothing").out).toContain(
+      `'${name}' is protected`,
+    );
     expect(git(repo, "status", "--porcelain").out).toBe("");
     expect(readRepoState(repo).managedProtected).toEqual(names);
     expect(planFor().filter(({ kind }) => kind === "update")).toEqual([]);
@@ -138,7 +170,9 @@ describe("commit-msg hook", () => {
     const repo = onBranch(true);
     write(repo, "package.json", '{"scripts":{}}\n');
     git(repo, "add", "-A");
-    expect(commit(repo, "build: add package.json", "Docs-Skip: empty manifest, no scripts yet").status).toBe(0);
+    expect(
+      commit(repo, "build: add package.json", "Docs-Skip: empty manifest, no scripts yet").status,
+    ).toBe(0);
   });
 
   it("does not accept an empty Docs-Skip reason", () => {
@@ -150,7 +184,11 @@ describe("commit-msg hook", () => {
 
   it("matches globs across directories and never triggers on docs/", () => {
     const repo = onBranch();
-    write(repo, "docs/docs-map", "src/server/* docs/internals/04_server.md\ndocs/* docs/internals/04_server.md\n");
+    write(
+      repo,
+      "docs/docs-map",
+      "src/server/* docs/internals/04_server.md\ndocs/* docs/internals/04_server.md\n",
+    );
     git(repo, "add", "-A");
     expect(commit(repo, "docs: map the server", "Docs-Skip: map only").status).toBe(0);
     write(repo, "docs/internals/01_architecture.md", "# Changed\n");
@@ -158,7 +196,9 @@ describe("commit-msg hook", () => {
     expect(commit(repo, "docs: rewrite architecture").status).toBe(0);
     write(repo, "src/server/deep/handler.ts");
     git(repo, "add", "-A");
-    expect(commit(repo, "feat(server): add handler").out).toContain("src/server/deep/handler.ts -> docs/internals/04_server.md");
+    expect(commit(repo, "feat(server): add handler").out).toContain(
+      "src/server/deep/handler.ts -> docs/internals/04_server.md",
+    );
   });
 
   function mapped(doc: string) {
@@ -174,11 +214,23 @@ describe("commit-msg hook", () => {
   it("matches mapped files and docs whatever their names", () => {
     const doc = "docs/internals/09_café.md";
     const repo = mapped(doc);
-    const paths = ["src/[ab].ts", "src/a.ts", "src/back\\slash.ts", "src/café.ts", 'src/quo"te.ts', "src/with space.ts"];
+    const paths = [
+      "src/[ab].ts",
+      "src/a.ts",
+      "src/back\\slash.ts",
+      "src/café.ts",
+      'src/quo"te.ts',
+      "src/with space.ts",
+    ];
     for (const path of paths) write(repo, path);
     git(repo, "add", "-A");
     const { out } = commit(repo, "feat: add files");
-    expect(out.split("\n").filter((line) => line.includes(" -> ")).sort()).toEqual(paths.map((path) => `  ${path} -> ${doc}`));
+    expect(
+      out
+        .split("\n")
+        .filter((line) => line.includes(" -> "))
+        .sort(),
+    ).toEqual(paths.map((path) => `  ${path} -> ${doc}`));
     write(repo, doc, "# Updated\n");
     git(repo, "add", "-A");
     expect(commit(repo, "feat: add files")).toEqual({ status: 0, out: "" });
@@ -188,10 +240,14 @@ describe("commit-msg hook", () => {
     const repo = mapped("docs/internals/09_src.md");
     renameSync(join(repo, "src/plain.ts"), join(repo, "plain.ts"));
     git(repo, "add", "-A");
-    expect(commit(repo, "refactor: move plain").out).toContain("src/plain.ts -> docs/internals/09_src.md");
+    expect(commit(repo, "refactor: move plain").out).toContain(
+      "src/plain.ts -> docs/internals/09_src.md",
+    );
     renameSync(join(repo, "docs/internals/09_src.md"), join(repo, "docs/internals/09_moved.md"));
     git(repo, "add", "-A");
-    expect(commit(repo, "refactor: move plain").out).toContain("src/plain.ts -> docs/internals/09_src.md");
+    expect(commit(repo, "refactor: move plain").out).toContain(
+      "src/plain.ts -> docs/internals/09_src.md",
+    );
   });
 
   it("doesn't ask for the docs of changes a merge brings in", () => {
@@ -212,8 +268,10 @@ describe("secrets check", () => {
   // Built at runtime, so this file holds nothing that looks like a key.
   const aws = `AKIA${"A".repeat(16)}`;
   const env = { HOME: "/Users/jo.doe", CI: "" };
-  const commitWith = (repo: string, extra: Record<string, string> = env) => run(repo, "git", ["commit", "-q", "-m", "feat: add a"], extra);
-  const scanAll = (repo: string, extra: Record<string, string> = env) => run(repo, "sh", [".githooks/run-checks", "--all"], extra);
+  const commitWith = (repo: string, extra: Record<string, string> = env) =>
+    run(repo, "git", ["commit", "-q", "-m", "feat: add a"], extra);
+  const scanAll = (repo: string, extra: Record<string, string> = env) =>
+    run(repo, "sh", [".githooks/run-checks", "--all"], extra);
 
   it.each([
     ["private key", `-----BEGIN RSA ${"PRIVATE"} KEY-----`],
@@ -236,7 +294,11 @@ describe("secrets check", () => {
 
   it("passes other home folders, long kebab-case names and marked fakes", () => {
     const repo = onBranch();
-    write(repo, "a.txt", `/home/node/app /Users/joxdoe/x\ntask-list-item-with-a-really-long-name\n${aws} # secrets-ok: test fixture\n`);
+    write(
+      repo,
+      "a.txt",
+      `/home/node/app /Users/joxdoe/x\ntask-list-item-with-a-really-long-name\n${aws} # secrets-ok: test fixture\n`,
+    );
     git(repo, "add", "a.txt");
     expect(commitWith(repo)).toEqual({ status: 0, out: "" });
     write(repo, "b.txt", `${aws} # secrets-ok:\n`);
@@ -260,25 +322,55 @@ describe("secrets check", () => {
 
   it("finds the right line in files with awkward names, whatever the user's diff config", () => {
     const repo = onBranch();
-    for (const [key, value] of [["diff.noprefix", "true"], ["diff.mnemonicPrefix", "true"], ["color.ui", "always"], ["grep.column", "true"]]) git(repo, "config", key!, value!);
+    for (const [key, value] of [
+      ["diff.noprefix", "true"],
+      ["diff.mnemonicPrefix", "true"],
+      ["color.ui", "always"],
+      ["grep.column", "true"],
+    ])
+      git(repo, "config", key!, value!);
     const names = ["with space.txt", "a:3:b.txt", 'quo"te.txt', "ünï.txt"];
     for (const name of names) write(repo, name, "one\ntwo\nthree\n");
     git(repo, "add", "-A");
     expect(commitWith(repo).status).toBe(0);
     for (const name of names) write(repo, name, `one\n++ b/decoy\ntwo\n${aws}\nthree\n`);
     git(repo, "add", "-A");
-    const lines = commitWith(repo).out.split("\n").filter((l) => l.endsWith("AWS access key"));
-    expect(lines.sort()).toEqual(['"quo\\"te.txt":4', "a:3:b.txt:4", "with space.txt:4", "ünï.txt:4"].map((l) => `${l}: AWS access key`));
+    const lines = commitWith(repo)
+      .out.split("\n")
+      .filter((l) => l.endsWith("AWS access key"));
+    expect(lines.sort()).toEqual(
+      ['"quo\\"te.txt":4', "a:3:b.txt:4", "with space.txt:4", "ünï.txt:4"].map(
+        (l) => `${l}: AWS access key`,
+      ),
+    );
   });
 
   it("finds the home folder itself, but no longer name that starts the same", () => {
     const repo = onBranch();
-    const leaks = ['{"cwd":"/Users/jo.doe"}', "cd /Users/jo.doe", "cd /Users/jo.doe\r", "PATH=/Users/jo.doe:/bin", "[/Users/jo.doe]", "It is in /Users/jo.doe.", "/Users/jo.doe2 /Users/jo.doe"];
-    const others = ["/Users/jo.doe2", "/Users/jo.doeman/x", "/Users/jo.doe-old", "/Users/jo.doe_old", "/Users/jo.doe.old", "/Users/jo.doeé", "/Users/joxdoe"];
+    const leaks = [
+      '{"cwd":"/Users/jo.doe"}',
+      "cd /Users/jo.doe",
+      "cd /Users/jo.doe\r",
+      "PATH=/Users/jo.doe:/bin",
+      "[/Users/jo.doe]",
+      "It is in /Users/jo.doe.",
+      "/Users/jo.doe2 /Users/jo.doe",
+    ];
+    const others = [
+      "/Users/jo.doe2",
+      "/Users/jo.doeman/x",
+      "/Users/jo.doe-old",
+      "/Users/jo.doe_old",
+      "/Users/jo.doe.old",
+      "/Users/jo.doeé",
+      "/Users/joxdoe",
+    ];
     write(repo, "a.txt", [...leaks, ...others, ""].join("\n"));
     git(repo, "add", "a.txt");
     for (const HOME of ["/Users/jo.doe", "/Users/jo.doe//"]) {
-      const found = commitWith(repo, { HOME, CI: "" }).out.split("\n").filter((line) => line.endsWith("your home folder path"));
+      const found = commitWith(repo, { HOME, CI: "" })
+        .out.split("\n")
+        .filter((line) => line.endsWith("your home folder path"));
       expect(found).toEqual(leaks.map((_, i) => `a.txt:${i + 1}: your home folder path`));
     }
   });
@@ -288,7 +380,8 @@ describe("secrets check", () => {
     write(repo, "a.txt", "/home/runner/work /root/.cache /root // /\n");
     git(repo, "add", "a.txt");
     expect(scanAll(repo, { HOME: "/home/runner", CI: "true" }).status).toBe(0);
-    for (const HOME of ["/root/", "///", ""]) expect(scanAll(repo, { HOME, CI: "" })).toEqual({ status: 0, out: "" });
+    for (const HOME of ["/root/", "///", ""])
+      expect(scanAll(repo, { HOME, CI: "" })).toEqual({ status: 0, out: "" });
   });
 
   it("doesn't block a conflicted merge over lines the other branch already has", () => {
@@ -333,7 +426,12 @@ describe("pre-push hook", () => {
     write(repo, "a.txt");
     git(repo, "add", "a.txt");
     commit(repo, "feat: add a");
-    for (const source of ["feat/x", "HEAD@{0 days ago}", "HEAD^{/feat: add a}", "HEAD@{0\ndays ago}"]) {
+    for (const source of [
+      "feat/x",
+      "HEAD@{0 days ago}",
+      "HEAD^{/feat: add a}",
+      "HEAD@{0\ndays ago}",
+    ]) {
       const r = git(repo, "push", "-q", "origin", `${source}:refs/heads/main`);
       expect(r.status, source).not.toBe(0);
       expect(r.out).toContain("'main' is protected");
@@ -348,7 +446,9 @@ describe("pre-push hook", () => {
     write(repo, "a.txt");
     git(repo, "add", "a.txt");
     commit(repo, "feat: add a");
-    expect(git(repo, "push", "-q", "origin", "feat/x:master").out).toContain("'master' is protected");
+    expect(git(repo, "push", "-q", "origin", "feat/x:master").out).toContain(
+      "'master' is protected",
+    );
   });
 
   it("rejects deleting a protected branch", () => {

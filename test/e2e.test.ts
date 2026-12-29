@@ -1,6 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, relative } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { parseConfig } from "../src/domain/config/config.ts";
@@ -71,23 +81,35 @@ describe("init-bruv", () => {
   });
 
   it("names a mistyped command instead of only printing help", () => {
-    expect(cli(tempDir(), "nonsense")).toMatchObject({ status: 2, out: expect.stringContaining("Unknown command: nonsense") });
+    expect(cli(tempDir(), "nonsense")).toMatchObject({
+      status: 2,
+      out: expect.stringContaining("Unknown command: nonsense"),
+    });
   });
 
   it("config set, unset and list work without a terminal", () => {
     const repo = tempRepo();
     const env = { XDG_CONFIG_HOME: tempDir() };
-    const config = (...args: string[]) => run(repo, process.execPath, [cliPath, "config", ...args], env);
+    const config = (...args: string[]) =>
+      run(repo, process.execPath, [cliPath, "config", ...args], env);
     expect(config("set", "protected", "main, dev").status).toBe(0);
     expect(config("set", "github", "no", "--project").status).toBe(0);
     expect(readFileSync(join(repo, ".init-bruv.yaml"), "utf8")).toBe("github: false\n");
-    expect(config().out).toContain("protected: main, dev (user)\ngithub: no (project)\nfill: not set");
-    expect(config("set", "fill", "gemini")).toMatchObject({ status: 1, out: "fill takes one of: claude, codex\n" });
+    expect(config().out).toContain(
+      "protected: main, dev (user)\ngithub: no (project)\nfill: not set",
+    );
+    expect(config("set", "fill", "gemini")).toMatchObject({
+      status: 1,
+      out: "fill takes one of: claude, codex\n",
+    });
     expect(config("set", "references", "x").status).toBe(1);
     expect(config("set", "github", "yes", "--dry-run").out).toContain("was not changed");
     expect(config("unset", "github", "--project").status).toBe(0);
     expect(config().out).toContain("github: not set");
-    writeFileSync(join(repo, ".init-bruv.yaml"), "references:\n  - name: ink\n    git: https://me:fake@x.dev/ink.git\n    ref: v1\n");
+    writeFileSync(
+      join(repo, ".init-bruv.yaml"),
+      "references:\n  - name: ink\n    git: https://me:fake@x.dev/ink.git\n    ref: v1\n",
+    );
     expect(config().out).toContain("reference ink: https://x.dev/ink.git @ v1\n");
   });
 
@@ -98,10 +120,19 @@ describe("init-bruv", () => {
     writeFileSync(join(folder, "SKILL.md"), "---\nname: mine\n---\n");
     writeFileSync(join(folder, "dist/run.js"), "");
     mkdirSync(join(home, "init-bruv"));
-    writeFileSync(join(home, "init-bruv/config.yaml"), `skills:\n  - name: mine\n    path: ${folder}\n`);
+    writeFileSync(
+      join(home, "init-bruv/config.yaml"),
+      `skills:\n  - name: mine\n    path: ${folder}\n`,
+    );
     const repo = tempRepo();
-    const inRepo = (...args: string[]) => run(repo, process.execPath, [cliPath, ...args], { XDG_CONFIG_HOME: home });
-    expect(inRepo("--yes")).toMatchObject({ status: 0, out: expect.stringMatching(new RegExp(`\\.agents/skills/mine/SKILL\\.md \\(from\\s+${folder}\\)`)) });
+    const inRepo = (...args: string[]) =>
+      run(repo, process.execPath, [cliPath, ...args], { XDG_CONFIG_HOME: home });
+    expect(inRepo("--yes")).toMatchObject({
+      status: 0,
+      out: expect.stringMatching(
+        new RegExp(`\\.agents/skills/mine/SKILL\\.md \\(from\\s+${folder}\\)`),
+      ),
+    });
     expect(run(repo, "git", ["ls-files"]).out).toContain(".agents/skills/mine/dist/run.js");
     expect(run(repo, "git", ["status", "--porcelain"]).out).toBe("");
 
@@ -110,8 +141,14 @@ describe("init-bruv", () => {
     expect(inRepo("skills", "add", "test-audit").status).toBe(0);
     expect(inRepo("skills").out).toContain("in project  test-audit (built in)");
     expect(inRepo("skills", "add", folder).out).toContain("already has this skill");
-    expect(inRepo("skills", "add", join(home, "nope"))).toMatchObject({ status: 1, out: expect.stringContaining("is not a folder") });
-    expect(inRepo("skills", "remove", "test-audit")).toMatchObject({ status: 1, out: expect.stringContaining("aren't committed") });
+    expect(inRepo("skills", "add", join(home, "nope"))).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("is not a folder"),
+    });
+    expect(inRepo("skills", "remove", "test-audit")).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("aren't committed"),
+    });
     expect(inRepo("skills", "remove", "mine").status).toBe(0);
     expect(existsSync(join(repo, ".agents/skills/mine"))).toBe(false);
     expect(inRepo("doctor").status).toBe(0);
@@ -127,21 +164,46 @@ describe("init-bruv", () => {
 
   it("--json prints only the plan, writes nothing, and is what --yes then does", () => {
     const repo = tempRepo();
-    const json = (...args: string[]) => spawnSync(process.execPath, [cliPath, ...args], { cwd: repo, env: process.env, encoding: "utf8" });
+    const json = (...args: string[]) =>
+      spawnSync(process.execPath, [cliPath, ...args], {
+        cwd: repo,
+        env: process.env,
+        encoding: "utf8",
+      });
     const planned = json("--json");
     expect(planned).toMatchObject({ status: 0, stderr: "" });
     expect(snapshot(repo)).toEqual({});
     expect(run(repo, "git", ["config", "core.hooksPath"]).out).toBe("");
-    const { operations } = JSON.parse(planned.stdout) as { operations: { kind: string; target: string; sha256?: string; paths?: string[] }[] };
+    const { operations } = JSON.parse(planned.stdout) as {
+      operations: { kind: string; target: string; sha256?: string; paths?: string[] }[];
+    };
 
     expect(cli(repo, "--yes").status).toBe(0);
     const files = operations.filter(({ sha256 }) => sha256 !== undefined);
-    expect(files.map(({ target }) => createHash("sha256").update(readFileSync(join(repo, target))).digest("hex"))).toEqual(files.map(({ sha256 }) => sha256));
-    const committed = run(repo, "git", ["ls-tree", "-r", "--name-only", "HEAD"]).out.trim().split("\n");
-    expect(operations.find(({ kind }) => kind === "git-commit")?.paths?.sort()).toEqual(committed.sort());
+    expect(
+      files.map(({ target }) =>
+        createHash("sha256")
+          .update(readFileSync(join(repo, target)))
+          .digest("hex"),
+      ),
+    ).toEqual(files.map(({ sha256 }) => sha256));
+    const committed = run(repo, "git", ["ls-tree", "-r", "--name-only", "HEAD"])
+      .out.trim()
+      .split("\n");
+    expect(operations.find(({ kind }) => kind === "git-commit")?.paths?.sort()).toEqual(
+      committed.sort(),
+    );
 
-    expect(json("--json", "--skills", "nope")).toMatchObject({ status: 1, stdout: "", stderr: expect.stringContaining("--skills") });
-    expect(json("doctor", "--json")).toMatchObject({ status: 2, stdout: "", stderr: expect.stringContaining("--json only goes with init") });
+    expect(json("--json", "--skills", "nope")).toMatchObject({
+      status: 1,
+      stdout: "",
+      stderr: expect.stringContaining("--skills"),
+    });
+    expect(json("doctor", "--json")).toMatchObject({
+      status: 2,
+      stdout: "",
+      stderr: expect.stringContaining("--json only goes with init"),
+    });
   });
 
   it("refuses to run outside a git repo unless --git-init is passed", () => {
@@ -180,7 +242,16 @@ describe("init-bruv", () => {
     expect(git("rev-list", "--count", "HEAD")).toBe("1");
     expect(git("log", "-1", "--format=%s")).toBe("chore: initialize agent docs and git rules");
     const tracked = git("ls-tree", "-r", "--name-only", "HEAD").split("\n");
-    expect(tracked).toEqual(expect.arrayContaining(["README.md", "AGENTS.md", ".gitignore", ".agents/skills/fill-docs/SKILL.md", ".claude/skills/fill-docs", ".githooks/pre-push"]));
+    expect(tracked).toEqual(
+      expect.arrayContaining([
+        "README.md",
+        "AGENTS.md",
+        ".gitignore",
+        ".agents/skills/fill-docs/SKILL.md",
+        ".claude/skills/fill-docs",
+        ".githooks/pre-push",
+      ]),
+    );
     expect(tracked).not.toContain("notes.txt");
     expect(git("status", "--short")).toBe("A  notes.txt");
     expect(cli(repo, "doctor").status).toBe(0);
@@ -212,54 +283,80 @@ describe("init-bruv", () => {
     writeFileSync(join(repo, "README.md"), "# x\n");
     git("add", ".");
     git("commit", "-qm", "chore: start");
-    const flags = ["--yes", "--commit", "--commit-message", "chore: initialize project", "--docs-checks", "frontmatter,size,links,budget"];
+    const flags = [
+      "--yes",
+      "--commit",
+      "--commit-message",
+      "chore: initialize project",
+      "--docs-checks",
+      "frontmatter,size,links,budget",
+    ];
 
     const onMain = cli(repo, ...flags);
-    expect(onMain).toMatchObject({ status: 1, out: expect.stringContaining("main is a protected branch") });
-    expect(JSON.parse(cli(repo, ...flags, "--json").out).commitConflicts).toEqual([expect.stringContaining("main is a protected branch")]);
+    expect(onMain).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("main is a protected branch"),
+    });
+    expect(JSON.parse(cli(repo, ...flags, "--json").out).commitConflicts).toEqual([
+      expect.stringContaining("main is a protected branch"),
+    ]);
     expect(git("status", "--porcelain")).toBe("");
 
     git("switch", "-qc", "chore/setup");
     expect(cli(repo, ...flags).status).toBe(0);
     expect(git("log", "--format=%s")).toBe("chore: initialize project\nchore: start");
     expect(git("status", "--porcelain")).toBe("");
-    expect(cli(repo, ...flags)).toMatchObject({ status: 0, out: expect.stringContaining("committed nothing, because nothing changed") });
+    expect(cli(repo, ...flags)).toMatchObject({
+      status: 0,
+      out: expect.stringContaining("committed nothing, because nothing changed"),
+    });
     expect(git("rev-list", "--count", "HEAD")).toBe("2");
   });
 
   it.each([
-    { docsChecks: "frontmatter,size,links,budget", trailer: "Docs-Skip: first setup creates the project docs" },
+    {
+      docsChecks: "frontmatter,size,links,budget",
+      trailer: "Docs-Skip: first setup creates the project docs",
+    },
     { docsChecks: "frontmatter,size,links", trailer: "" },
-  ])("prints commands that pass its own hooks, and a commit step that can be retried ($docsChecks)", ({ docsChecks, trailer }) => {
-    const repo = tempRepo();
-    const git = (...args: string[]) => run(repo, "git", args).out.trim();
-    writeFileSync(join(repo, "README.md"), "# x\n");
-    git("add", ".");
-    git("commit", "-qm", "chore: start");
-    const start = git("rev-parse", "HEAD");
+  ])(
+    "prints commands that pass its own hooks, and a commit step that can be retried ($docsChecks)",
+    ({ docsChecks, trailer }) => {
+      const repo = tempRepo();
+      const git = (...args: string[]) => run(repo, "git", args).out.trim();
+      writeFileSync(join(repo, "README.md"), "# x\n");
+      git("add", ".");
+      git("commit", "-qm", "chore: start");
+      const start = git("rev-parse", "HEAD");
 
-    const init = cli(repo, "--yes", "--docs-checks", docsChecks, "--protected", "main");
-    expect(init.status).toBe(0);
-    expect(git("config", "core.hooksPath")).toBe(".githooks");
-    expect(git("rev-parse", "HEAD")).toBe(start);
+      const init = cli(repo, "--yes", "--docs-checks", docsChecks, "--protected", "main");
+      expect(init.status).toBe(0);
+      expect(git("config", "core.hooksPath")).toBe(".githooks");
+      expect(git("rev-parse", "HEAD")).toBe(start);
 
-    const commands = suggestedCommands(init.out);
-    expect(commands).toHaveLength(2);
-    const [branchStep, commitStep] = commands.map((command) => () => run(repo, "sh", ["-c", command]));
-    expect(branchStep!().status).toBe(0);
-    const page = join(repo, "docs/PROJECT.md");
-    const written = readFileSync(page, "utf8");
-    writeFileSync(page, "# No frontmatter\n");
-    expect(commitStep!()).toMatchObject({ status: 1, out: expect.stringContaining("docs/PROJECT.md") });
-    expect(git("rev-parse", "HEAD")).toBe(start);
+      const commands = suggestedCommands(init.out);
+      expect(commands).toHaveLength(2);
+      const [branchStep, commitStep] = commands.map(
+        (command) => () => run(repo, "sh", ["-c", command]),
+      );
+      expect(branchStep!().status).toBe(0);
+      const page = join(repo, "docs/PROJECT.md");
+      const written = readFileSync(page, "utf8");
+      writeFileSync(page, "# No frontmatter\n");
+      expect(commitStep!()).toMatchObject({
+        status: 1,
+        out: expect.stringContaining("docs/PROJECT.md"),
+      });
+      expect(git("rev-parse", "HEAD")).toBe(start);
 
-    writeFileSync(page, written);
-    expect(commitStep!()).toMatchObject({ status: 0 });
-    expect(git("rev-parse", "HEAD^")).toBe(start);
-    expect(git("rev-parse", "main")).toBe(start);
-    expect(git("log", "-1", "--format=%(trailers:only)")).toBe(trailer);
-    expect(git("status", "--porcelain")).toBe("");
-  });
+      writeFileSync(page, written);
+      expect(commitStep!()).toMatchObject({ status: 0 });
+      expect(git("rev-parse", "HEAD^")).toBe(start);
+      expect(git("rev-parse", "main")).toBe(start);
+      expect(git("log", "-1", "--format=%(trailers:only)")).toBe(trailer);
+      expect(git("status", "--porcelain")).toBe("");
+    },
+  );
 
   it("sets up a messy repo with a remote and its own hooks without touching the developer's work", () => {
     const remote = tempDir();
@@ -274,7 +371,8 @@ describe("init-bruv", () => {
     chmodSync(join(repo, ".husky/pre-commit"), 0o755);
     write("package.json", '{"name":"messy","description":"A messy repo."}\n');
     write("README.md", "# Mine\n");
-    for (const name of ["staged", "partly", "renamed", "deleted", "unstaged"]) write(`src/${name}.js`, `// ${name}\n`);
+    for (const name of ["staged", "partly", "renamed", "deleted", "unstaged"])
+      write(`src/${name}.js`, `// ${name}\n`);
     git("add", ".");
     git("commit", "-qm", "chore: start");
     git("remote", "add", "origin", remote);
@@ -291,8 +389,17 @@ describe("init-bruv", () => {
     write("src/unstaged.js", "edited\n");
     write("src/untracked.js", "new\n");
     const own = ["src", "README.md", "package.json", ".husky"];
-    const developersWork = () => [git("diff", "--cached", "--", ...own), git("diff", "--", ...own), git("status", "--porcelain", "--", ...own)];
-    const [before, files, start, refs] = [developersWork(), snapshot(repo), git("rev-parse", "HEAD"), git("ls-remote", "origin")];
+    const developersWork = () => [
+      git("diff", "--cached", "--", ...own),
+      git("diff", "--", ...own),
+      git("status", "--porcelain", "--", ...own),
+    ];
+    const [before, files, start, refs] = [
+      developersWork(),
+      snapshot(repo),
+      git("rev-parse", "HEAD"),
+      git("ls-remote", "origin"),
+    ];
 
     const init = cli(repo, "--yes", "--github");
     expect(init.status).toBe(0);
@@ -304,11 +411,16 @@ describe("init-bruv", () => {
     expect(git("rev-parse", "HEAD")).toBe(start);
     expect(developersWork()).toEqual(before);
 
-    for (const command of suggestedCommands(init.out)) expect(run(repo, "sh", ["-c", command]).status).toBe(0);
+    for (const command of suggestedCommands(init.out))
+      expect(run(repo, "sh", ["-c", command]).status).toBe(0);
     expect(readFileSync(hookLog, "utf8")).toBe("ran\n");
     expect(developersWork()).toEqual(before);
-    const created = init.out.split("\n").flatMap((line) => line.match(/^create \S+ +(\S+)/)?.[1] ?? []);
-    expect(git("show", "--name-only", "--format=", "HEAD").trim().split("\n").sort()).toEqual(created.sort());
+    const created = init.out
+      .split("\n")
+      .flatMap((line) => line.match(/^create \S+ +(\S+)/)?.[1] ?? []);
+    expect(git("show", "--name-only", "--format=", "HEAD").trim().split("\n").sort()).toEqual(
+      created.sort(),
+    );
     expect(git("status", "--porcelain")).toBe(before[2]);
 
     followChainingHelp(repo, init.out);
@@ -316,9 +428,15 @@ describe("init-bruv", () => {
     expect(cli(repo, "--yes").out).toContain("No files needed writing");
 
     writeFileSync(hookLog, "");
-    expect(run(repo, "git", ["commit", "-m", "no type"])).toMatchObject({ status: 1, out: expect.stringContaining("no type") });
+    expect(run(repo, "git", ["commit", "-m", "no type"])).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("no type"),
+    });
     expect(readFileSync(hookLog, "utf8")).toBe("ran\n");
-    expect(run(repo, "git", ["push", "origin", "HEAD:main"])).toMatchObject({ status: 1, out: expect.stringContaining("'main' is protected") });
+    expect(run(repo, "git", ["push", "origin", "HEAD:main"])).toMatchObject({
+      status: 1,
+      out: expect.stringContaining("'main' is protected"),
+    });
     expect(git("ls-remote", "origin")).toBe(refs);
   });
 
@@ -336,7 +454,9 @@ describe("init-bruv", () => {
     for (const flags of [[], ["--dry-run"], ["--fill", "claude"]]) {
       const r = cli(repo, "--yes", "--name", "x", ...flags);
       expect(r.status).toBe(1);
-      expect(r.out).toContain("have staged changes, so it can't go on:\n  .githooks/pre-push\n  docs/PROJECT.md\nCommit");
+      expect(r.out).toContain(
+        "have staged changes, so it can't go on:\n  .githooks/pre-push\n  docs/PROJECT.md\nCommit",
+      );
       expect(r.out).toContain("Nothing was written.");
     }
     expect(snapshot(repo)).toEqual(files);
@@ -360,7 +480,10 @@ describe("init-bruv", () => {
     }
     const json = cli(repo, "--json", "--git-init");
     expect(json.status).toBe(0);
-    expect(JSON.parse(json.out)).toMatchObject({ linkConflicts: ["CLAUDE.md", "docs"], stagedConflicts: [] });
+    expect(JSON.parse(json.out)).toMatchObject({
+      linkConflicts: ["CLAUDE.md", "docs"],
+      stagedConflicts: [],
+    });
     expect(entries()).toEqual(before);
     expect(readFileSync(join(repo, "documentation/mine.md"), "utf8")).toBe("mine\n");
   });
@@ -381,11 +504,15 @@ describe("init-bruv", () => {
       ].join("\n"),
     );
     chmodSync(join(bin, "claude"), 0o755);
-    const r = spawnSync(process.execPath, [cliPath, "--yes", "--fill", "claude", "--context", "Only finance uses it."], {
-      cwd: repo,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FILL_ARGS: argsFile },
-      encoding: "utf8",
-    });
+    const r = spawnSync(
+      process.execPath,
+      [cliPath, "--yes", "--fill", "claude", "--context", "Only finance uses it."],
+      {
+        cwd: repo,
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FILL_ARGS: argsFile },
+        encoding: "utf8",
+      },
+    );
     expect(r.stdout + r.stderr).toContain("ℹ 0 TODO(maintainer) item(s) left");
     expect(r.stdout).toContain("Committed them with the filled docs as the first commit on main.");
     expect(r.status).toBe(0);
@@ -395,7 +522,9 @@ describe("init-bruv", () => {
     expect(git("rev-list", "--count", "HEAD")).toBe("1");
     expect(git("status", "--short")).toBe("");
     expect(git("show", "HEAD:AGENTS.md")).not.toContain("TODO(maintainer)");
-    expect(git("ls-tree", "-r", "--name-only", "HEAD").split("\n")).toContain("docs/internals/04_counting.md");
+    expect(git("ls-tree", "-r", "--name-only", "HEAD").split("\n")).toContain(
+      "docs/internals/04_counting.md",
+    );
 
     const args = readFileSync(argsFile, "utf8");
     expect(args).toContain("-p");
@@ -408,8 +537,12 @@ describe("init-bruv", () => {
     const repo = tempRepo();
     const bin = tempDir();
     // Ctrl-C reaches both processes. This agent handles it and exits cleanly, as a real one may.
-    writeFileSync(join(bin, "claude"), "#!/bin/sh\necho x > docs/new.md\nkill -INT $PPID\n", { mode: 0o755 });
-    const r = run(repo, process.execPath, [cliPath, "--yes", "--fill", "claude"], { PATH: `${bin}:${process.env.PATH}` });
+    writeFileSync(join(bin, "claude"), "#!/bin/sh\necho x > docs/new.md\nkill -INT $PPID\n", {
+      mode: 0o755,
+    });
+    const r = run(repo, process.execPath, [cliPath, "--yes", "--fill", "claude"], {
+      PATH: `${bin}:${process.env.PATH}`,
+    });
     expect(r.status).toBe(1);
     expect(r.out).toContain("Nothing was committed, because claude was interrupted.");
     expect(r.out).toMatch(/Left uncommitted:\n[^]*  docs\/new\.md\n/);
@@ -435,7 +568,8 @@ describe("init-bruv", () => {
 
   it("init-user-config creates a user config that changes no defaults, and never replaces an existing one", () => {
     const xdg = tempDir();
-    const create = (...args: string[]) => run(xdg, process.execPath, [cliPath, "init-user-config", ...args], { XDG_CONFIG_HOME: xdg });
+    const create = (...args: string[]) =>
+      run(xdg, process.execPath, [cliPath, "init-user-config", ...args], { XDG_CONFIG_HOME: xdg });
     const file = join(xdg, "init-bruv/config.yaml");
 
     expect(create("--dry-run")).toEqual({ status: 0, out: `Dry run: ${file} would be created.\n` });
@@ -495,8 +629,14 @@ describe("init-bruv", () => {
     writeFileSync(join(xdg, "ichbtrv-init/config.yaml"), "name: from-former-user\n");
     writeFileSync(join(repo, ".ichbtrv-init.yaml"), "protected: [trunk]\n");
     mkdirSync(join(repo, ".githooks"));
-    writeFileSync(join(repo, ".githooks/pre-push"), "#!/bin/sh\n# managed by ichbtrv-init v7 — do not edit\n", { mode: 0o755 });
-    expect(run(repo, process.execPath, [cliPath, "--yes"], { XDG_CONFIG_HOME: xdg }).status).toBe(0);
+    writeFileSync(
+      join(repo, ".githooks/pre-push"),
+      "#!/bin/sh\n# managed by ichbtrv-init v7 — do not edit\n",
+      { mode: 0o755 },
+    );
+    expect(run(repo, process.execPath, [cliPath, "--yes"], { XDG_CONFIG_HOME: xdg }).status).toBe(
+      0,
+    );
     const prePush = readFileSync(join(repo, ".githooks/pre-push"), "utf8");
     expect(prePush).toContain("# managed by init-bruv v");
     expect(prePush).toContain('PROTECTED="trunk"');
@@ -568,7 +708,9 @@ describe("init-bruv", () => {
     expect(readFileSync(join(project, ".references/toolkit/a.txt"), "utf8")).toBe("a\n");
     expect(readFileSync(join(project, ".references/lib/lib.txt"), "utf8")).toBe("v1\n");
     expect(readFileSync(join(project, ".references/notes/note.txt"), "utf8")).toBe("one\n");
-    expect(readFileSync(join(project, ".references/README.md"), "utf8")).toContain("Shared helpers");
+    expect(readFileSync(join(project, ".references/README.md"), "utf8")).toContain(
+      "Shared helpers",
+    );
     expect(readFileSync(join(project, ".references/.gitignore"), "utf8")).toBe("*\n");
     expect(readFileSync(join(project, ".references/.ignore"), "utf8")).toBe("!*\n");
     expect(run(project, "git", ["status", "--short"]).out).not.toContain(".references");
@@ -605,53 +747,72 @@ describe("init-bruv", () => {
   it.each([
     ["git URL", (repo: string) => `git: file://${repo}`],
     ["local path", (repo: string) => `path: ${repo}`],
-  ])("refs replaces a clone when its %s changes, and never shows the old repo as the new one", (_, source) => {
-    const repoWith = (content: string) => {
-      const repo = tempRepo();
-      writeFileSync(join(repo, "a.txt"), content);
-      run(repo, "git", ["add", "."]);
-      run(repo, "git", ["commit", "-q", "-m", `chore: ${content}`]);
-      return repo;
-    };
-    const [one, two] = [repoWith("one"), repoWith("two")];
-    const project = tempRepo();
-    const configure = (repo: string, ref = "") => writeFileSync(join(project, ".init-bruv.yaml"), `references:\n  - name: lib\n    ${source(repo)}\n${ref}`);
-    const lib = join(project, ".references/lib");
-    const content = () => readFileSync(join(lib, "a.txt"), "utf8");
-    const readme = () => readFileSync(join(project, ".references/README.md"), "utf8");
+  ])(
+    "refs replaces a clone when its %s changes, and never shows the old repo as the new one",
+    (_, source) => {
+      const repoWith = (content: string) => {
+        const repo = tempRepo();
+        writeFileSync(join(repo, "a.txt"), content);
+        run(repo, "git", ["add", "."]);
+        run(repo, "git", ["commit", "-q", "-m", `chore: ${content}`]);
+        return repo;
+      };
+      const [one, two] = [repoWith("one"), repoWith("two")];
+      const project = tempRepo();
+      const configure = (repo: string, ref = "") =>
+        writeFileSync(
+          join(project, ".init-bruv.yaml"),
+          `references:\n  - name: lib\n    ${source(repo)}\n${ref}`,
+        );
+      const lib = join(project, ".references/lib");
+      const content = () => readFileSync(join(lib, "a.txt"), "utf8");
+      const readme = () => readFileSync(join(project, ".references/README.md"), "utf8");
 
-    configure(one);
-    expect(cli(project, "refs").out).toContain("added lib");
-    writeFileSync(join(lib, "local.txt"), "an edit\n");
-    configure(`${one}/`);
-    expect(cli(project, "refs").out).toContain("unchanged lib");
-    expect(existsSync(join(lib, "local.txt"))).toBe(true);
-    expect(run(lib, "git", ["remote", "get-url", "origin"]).out).toContain(`${one}/\n`);
-
-    for (const [repo, ref] of [[two, "    ref: gone\n"], [join(two, "gone"), ""]] as const) {
-      configure(repo, ref);
-      const failed = cli(project, "refs");
-      expect(failed.status).toBe(1);
-      expect(failed.out).toMatch(/failed lib: .+; \.references\/lib still holds .+/);
-      expect(failed.out).toContain(one);
-      expect(content()).toBe("one");
+      configure(one);
+      expect(cli(project, "refs").out).toContain("added lib");
+      writeFileSync(join(lib, "local.txt"), "an edit\n");
+      configure(`${one}/`);
+      expect(cli(project, "refs").out).toContain("unchanged lib");
       expect(existsSync(join(lib, "local.txt"))).toBe(true);
-      expect(readdirSync(join(project, ".references")).sort()).toEqual([".gitignore", ".ignore", "README.md", "lib"]);
-      expect(readme()).toContain("The last sync of `lib` failed");
-      expect(cli(project, "doctor").out).toMatch(new RegExp(`ℹ lib: cloned from a different source \\(has .*${one}/, config has .*${repo}\\); run init-bruv refs`));
-    }
+      expect(run(lib, "git", ["remote", "get-url", "origin"]).out).toContain(`${one}/\n`);
 
-    configure(two);
-    expect(cli(project, "refs", "--dry-run").out).toContain("replace  external  lib: ");
-    expect(content()).toBe("one");
-    const replaced = cli(project, "refs");
-    expect(replaced.out).toContain("updated lib");
-    expect(replaced.status).toBe(0);
-    expect(content()).toBe("two");
-    expect(readdirSync(lib).sort()).toEqual([".git", "a.txt"]);
-    expect(readme()).not.toContain("failed");
-    expect(cli(project, "refs").out).toContain("unchanged lib");
-  });
+      for (const [repo, ref] of [
+        [two, "    ref: gone\n"],
+        [join(two, "gone"), ""],
+      ] as const) {
+        configure(repo, ref);
+        const failed = cli(project, "refs");
+        expect(failed.status).toBe(1);
+        expect(failed.out).toMatch(/failed lib: .+; \.references\/lib still holds .+/);
+        expect(failed.out).toContain(one);
+        expect(content()).toBe("one");
+        expect(existsSync(join(lib, "local.txt"))).toBe(true);
+        expect(readdirSync(join(project, ".references")).sort()).toEqual([
+          ".gitignore",
+          ".ignore",
+          "README.md",
+          "lib",
+        ]);
+        expect(readme()).toContain("The last sync of `lib` failed");
+        expect(cli(project, "doctor").out).toMatch(
+          new RegExp(
+            `ℹ lib: cloned from a different source \\(has .*${one}/, config has .*${repo}\\); run init-bruv refs`,
+          ),
+        );
+      }
+
+      configure(two);
+      expect(cli(project, "refs", "--dry-run").out).toContain("replace  external  lib: ");
+      expect(content()).toBe("one");
+      const replaced = cli(project, "refs");
+      expect(replaced.out).toContain("updated lib");
+      expect(replaced.status).toBe(0);
+      expect(content()).toBe("two");
+      expect(readdirSync(lib).sort()).toEqual([".git", "a.txt"]);
+      expect(readme()).not.toContain("failed");
+      expect(cli(project, "refs").out).toContain("unchanged lib");
+    },
+  );
 
   it("refs owns .references/: it previews each file it will replace and touches nothing outside", () => {
     const notes = tempDir();
@@ -665,7 +826,10 @@ describe("init-bruv", () => {
     writeFileSync(outside, "mine\n");
 
     const project = tempRepo();
-    writeFileSync(join(project, ".init-bruv.yaml"), `references:\n  - name: notes\n    path: ${notes}\n  - name: linked\n    git: file://${checkout}\n`);
+    writeFileSync(
+      join(project, ".init-bruv.yaml"),
+      `references:\n  - name: notes\n    path: ${notes}\n  - name: linked\n    git: file://${checkout}\n`,
+    );
     writeFileSync(join(project, "README.md"), "# My project\n");
     writeFileSync(join(project, ".gitignore"), "mine\n");
     mkdirSync(join(project, ".references"));
@@ -681,7 +845,9 @@ describe("init-bruv", () => {
     expect(snapshot(project)).toEqual(before);
 
     expect(cli(project, "refs").status).toBe(0);
-    expect(readFileSync(join(project, ".references/README.md"), "utf8")).toContain("owns everything in `.references/` and may replace it");
+    expect(readFileSync(join(project, ".references/README.md"), "utf8")).toContain(
+      "owns everything in `.references/` and may replace it",
+    );
     expect(readFileSync(outside, "utf8")).toBe("mine\n");
     expect(readFileSync(join(checkout, "a.txt"), "utf8")).toBe("uncommitted\n");
     expect(readFileSync(join(project, ".references/linked/a.txt"), "utf8")).toBe("a\n");

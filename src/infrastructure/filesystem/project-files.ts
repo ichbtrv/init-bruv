@@ -32,7 +32,9 @@ export function isFileOnDisk(root: string, path: string) {
 export function readWorkflows(root: string) {
   const dir = ".github/workflows";
   if (!existsSync(join(root, dir))) return [];
-  return readdirSync(join(root, dir)).filter((name) => /\.ya?ml$/.test(name)).map((name) => ({ file: `${dir}/${name}`, text: readOrEmpty(join(root, dir, name)) }));
+  return readdirSync(join(root, dir))
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => ({ file: `${dir}/${name}`, text: readOrEmpty(join(root, dir, name)) }));
 }
 
 export function markdownDocs(root: string) {

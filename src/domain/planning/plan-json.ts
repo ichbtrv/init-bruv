@@ -16,7 +16,12 @@ function describe(op: Exclude<Operation, { kind: "warn" }>) {
     case "git-config":
       return { ...as(op.key), value: op.value };
     case "create":
-      return { ...as(op.path), sha256: sha256(op.content), executable: op.executable ?? false, ...(op.source !== undefined && { source: op.source }) };
+      return {
+        ...as(op.path),
+        sha256: sha256(op.content),
+        executable: op.executable ?? false,
+        ...(op.source !== undefined && { source: op.source }),
+      };
     case "update":
       return { ...as(op.path), sha256: sha256(op.content), executable: true };
     case "link":
@@ -43,5 +48,9 @@ export function formatPlanJson({ ops, stagedConflicts, linkConflicts, commitConf
     linkConflicts,
     commitConflicts,
   };
-  return JSON.stringify(document, (_, value: unknown) => (typeof value === "string" ? withoutLogins(value) : value), 2);
+  return JSON.stringify(
+    document,
+    (_, value: unknown) => (typeof value === "string" ? withoutLogins(value) : value),
+    2,
+  );
 }

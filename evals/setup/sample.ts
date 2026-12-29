@@ -8,15 +8,26 @@ import { defaultAnswers } from "../../src/domain/planning/inputs.ts";
 import { readRepoState } from "../../src/infrastructure/filesystem/repo-state.ts";
 import type { Case } from "./cases.ts";
 
-export const fixtureDir = (fixture: string) => fileURLToPath(new URL(`../fixtures/${fixture}/`, import.meta.url));
+export const fixtureDir = (fixture: string) =>
+  fileURLToPath(new URL(`../fixtures/${fixture}/`, import.meta.url));
 
-export type Sample = { root: string; base: string | undefined; git: (...args: string[]) => string; remove: () => void };
+export type Sample = {
+  root: string;
+  base: string | undefined;
+  git: (...args: string[]) => string;
+  remove: () => void;
+};
 
 /** Copies a fixture into a temp repo without a remote. `base` is its last commit, if it has one. */
 export function createSample({ fixture, history }: Pick<Case, "fixture" | "history">): Sample {
   // The sandbox compares real paths, and the macOS temp folder is a symlink.
   const root = realpathSync(mkdtempSync(join(tmpdir(), "init-bruv-eval-")));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trimEnd();
   cpSync(fixtureDir(fixture), root, { recursive: true });
   git("init", "-q", "-b", "main");
   // Without a name in the config, git shows the maintainer's own account name to the agent.
@@ -26,11 +37,20 @@ export function createSample({ fixture, history }: Pick<Case, "fixture" | "histo
     git("add", "-A");
     git("commit", "-qm", "feat: first version");
   }
-  return { root, git, base: history ? git("rev-parse", "HEAD") : undefined, remove: () => rmSync(root, { recursive: true, force: true }) };
+  return {
+    root,
+    git,
+    base: history ? git("rev-parse", "HEAD") : undefined,
+    remove: () => rmSync(root, { recursive: true, force: true }),
+  };
 }
 
 /** Sets the repo up as the CLI does: a developer in the terminal when there are answers, `--yes --fill` when there are none. */
-export async function setUp({ root }: Sample, { answers: facts }: Case, runAgent: (prompt: string) => void) {
+export async function setUp(
+  { root }: Sample,
+  { answers: facts }: Case,
+  runAgent: (prompt: string) => void,
+) {
   const interactive = facts !== undefined;
   const state = readRepoState(root);
   await runSetup({
@@ -47,7 +67,9 @@ export async function setUp({ root }: Sample, { answers: facts }: Case, runAgent
   });
 }
 
-const interviewNote = (facts: string[]) => `The developer has to leave, so here are their answers to your interview in advance:
+const interviewNote = (
+  facts: string[],
+) => `The developer has to leave, so here are their answers to your interview in advance:
 
 ${facts.map((fact) => `- ${fact}`).join("\n")}
 
