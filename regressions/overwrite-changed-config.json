@@ -1,0 +1,8 @@
+{
+  "invariant": "Saving config never overwrites a file that changed since it was opened.",
+  "file": "src/application/setup/config.ts",
+  "find": "if (readConfigText(source.file) !== source.text)",
+  "replace": "if (false)",
+  "test": "test/app.test.tsx",
+  "filter": "saves your defaults but not a project file that changed since it was opened"
+}

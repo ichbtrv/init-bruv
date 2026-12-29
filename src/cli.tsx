@@ -249,11 +249,12 @@ async function config(root: string, [action, key, value, ...extra]: string[]) {
   const source = sources[cli.flags.project ? "project" : "user"];
   if (dryRun) return console.log(`Dry run: ${source.file} was not changed.`);
   try {
-    saveConfig(source, setOption(source.layer, key, parsed.value));
+    const saved = saveConfig(source, setOption(source.layer, key, parsed.value));
+    if ("problem" in saved) return fail(saved.problem);
+    console.log(`Saved ${saved.file}`);
   } catch (error) {
     return fail(error instanceof Error ? error.message : String(error));
   }
-  console.log(`Saved ${source.file}`);
 }
 
 function isOption(key: string): key is OptionKey {
@@ -273,7 +274,10 @@ function skills(root: string, [action, target, ...extra]: string[]) {
       "Usage: init-bruv skills [add <name, folder or git URL> [--ref <ref>] [--dir <folder>] | remove <name>]",
     );
   try {
-    if (action === "remove") return console.log(removeSkill(root, target, { dryRun }));
+    if (action === "remove") {
+      const removed = removeSkill(root, target, { dryRun });
+      return "problem" in removed ? fail(removed.problem) : console.log(removed.text);
+    }
     const preview = previewSkill(
       root,
       { source: target, ref: cli.flags.ref ?? "", dir: cli.flags.dir ?? "" },

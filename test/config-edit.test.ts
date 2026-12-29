@@ -7,8 +7,11 @@ import { type ConfigLayer, parseConfig } from "../src/domain/config/config.ts";
 import { tempDir } from "./helpers.ts";
 
 const template = readFileSync(join(import.meta.dirname, "../templates/user-config.yaml"), "utf8");
-const edit = (text: string, change: (layer: ConfigLayer) => ConfigLayer) =>
-  updateConfigText(text, change(parseConfig(text, "").layer));
+const edit = (text: string, change: (layer: ConfigLayer) => ConfigLayer) => {
+  const updated = updateConfigText(text, change(parseConfig(text, "").layer));
+  if ("problem" in updated) throw new Error(updated.problem);
+  return updated.text;
+};
 
 describe("updateConfigText", () => {
   it("keeps every comment of the starter file, and restores it when the key is cleared", () => {
@@ -82,11 +85,13 @@ describe("saveConfig", () => {
     expect(readFileSync(user.file, "utf8")).toBe("github: true\n");
 
     writeFileSync(project.file, "github: false\n");
-    expect(() => saveConfig(project, { github: true })).toThrow("changed since it was opened");
+    expect(saveConfig(project, { github: true })).toEqual({
+      problem: `${project.file} changed since it was opened, so nothing was saved.`,
+    });
     writeFileSync(project.file, "protcted: [main]\n");
-    expect(() => saveConfig(readConfigSources(root, env).project, { github: true })).toThrow(
-      "has errors",
-    );
+    expect(saveConfig(readConfigSources(root, env).project, { github: true })).toEqual({
+      problem: `${project.file} has errors. Fix them by hand first.`,
+    });
     expect(readFileSync(project.file, "utf8")).toBe("protcted: [main]\n");
     expect(existsSync(user.file)).toBe(true);
   });

@@ -10,7 +10,10 @@ import type { ConfigLayer } from "../domain/config/config.ts";
 export const SCOPES: readonly Scope[] = ["user", "project"];
 export const SCOPE_LABELS = { user: "Your defaults", project: "This project" };
 export type Status = { text: string; bad?: boolean };
-export type SaveConfig = (source: ConfigSource, next: ConfigLayer) => void;
+export type SaveConfig = (
+  source: ConfigSource,
+  next: ConfigLayer,
+) => { file: string } | { problem: string };
 
 const layersOf = (sources: ConfigSources) => ({
   user: sources.user.layer,
@@ -34,7 +37,11 @@ export function useConfigSession(
     let problem = "";
     try {
       for (const scope of changed) {
-        saveConfig(sources[scope], draft[scope]);
+        const result = saveConfig(sources[scope], draft[scope]);
+        if ("problem" in result) {
+          problem = result.problem;
+          break;
+        }
         saved.push(scope);
       }
     } catch (error) {

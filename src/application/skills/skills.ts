@@ -139,11 +139,15 @@ export function previewSkill(
   };
 }
 
-export function removeSkill(root: string, name: string, { dryRun }: { dryRun: boolean }) {
+export function removeSkill(
+  root: string,
+  name: string,
+  { dryRun }: { dryRun: boolean },
+): { text: string } | { problem: string } {
   if (!skillFolders(root).includes(name))
-    throw new Error(
-      `${withoutLogins(name)} isn't a skill in this project. To see them: init-bruv skills`,
-    );
+    return {
+      problem: `${withoutLogins(name)} isn't a skill in this project. To see them: init-bruv skills`,
+    };
   const dir = skillDir(name);
   const tracked = git(root, ["ls-files", "--", dir]);
   const changes = git(root, [
@@ -155,17 +159,19 @@ export function removeSkill(root: string, name: string, { dryRun }: { dryRun: bo
     dir,
   ]);
   if (!tracked || changes !== "")
-    throw new Error(
-      `${dir} has files or changes that aren't committed, so removing it could lose them. Commit them first, or delete the folder yourself.`,
-    );
+    return {
+      problem: `${dir} has files or changes that aren't committed, so removing it could lose them. Commit them first, or delete the folder yourself.`,
+    };
   const link = claudeLink(name);
   const isOurLink = isLinkTo(join(root, link.path), link.target);
   const removals = [dir, ...(isOurLink ? [link.path] : [])].map((path) =>
     safePath(root, path, { replacesLink: true }),
   );
-  if (dryRun) return `Dry run: ${dir} was not removed.`;
+  if (dryRun) return { text: `Dry run: ${dir} was not removed.` };
   removePaths(removals);
-  return `Removed ${name}. The removal isn't committed; until it is, this brings it back: git restore ${dir}${isOurLink ? ` ${link.path}` : ""}`;
+  return {
+    text: `Removed ${name}. The removal isn't committed; until it is, this brings it back: git restore ${dir}${isOurLink ? ` ${link.path}` : ""}`,
+  };
 }
 
 export function skillNotes(root: string, projectSkills: readonly Skill[] = []) {

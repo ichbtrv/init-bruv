@@ -168,11 +168,8 @@ it("clones with the login in a skill's URL, but never shows it or writes it into
   };
   for (const name of ["mine", "not-a-path", host]) add(name);
   add(url, "gone");
-  try {
-    removeSkill(repo, url, { dryRun: true });
-  } catch (error) {
-    shown.push(String(error));
-  }
+  const removed = removeSkill(repo, url, { dryRun: true });
+  shown.push("problem" in removed ? removed.problem : removed.text);
   const setup = readSetup(repo, {}, { interactive: false });
   if ("problem" in setup) throw new Error(setup.problem);
   const print = (text: string) => void shown.push(text);
@@ -201,18 +198,21 @@ describe("removing a skill", () => {
     apply(repo, planned.ops, () => 0);
     const file = join(repo, ".agents/skills/mine/SKILL.md");
     const remove = () => removeSkill(repo, "mine", { dryRun: false });
-    expect(remove).toThrow("aren't committed");
+    const uncommitted = { problem: expect.stringContaining("aren't committed") };
+    expect(remove()).toEqual(uncommitted);
     commit(repo);
     write(repo, ".gitignore", "*.log\n");
     write(repo, ".agents/skills/mine/notes.log");
-    expect(remove).toThrow("aren't committed");
+    expect(remove()).toEqual(uncommitted);
     commit(repo);
     writeFileSync(file, "edited\n");
-    expect(remove).toThrow("aren't committed");
+    expect(remove()).toEqual(uncommitted);
     expect(readFileSync(file, "utf8")).toBe("edited\n");
     commit(repo);
-    expect(() => removeSkill(repo, "../..", { dryRun: false })).toThrow("isn't a skill");
-    remove();
+    expect(removeSkill(repo, "../..", { dryRun: false })).toEqual({
+      problem: expect.stringContaining("isn't a skill"),
+    });
+    expect(remove()).toEqual({ text: expect.stringContaining("Removed mine.") });
     expect(existsSync(join(repo, ".agents/skills/mine"))).toBe(false);
     expect(skillNotes(repo, ["test-audit"])).toEqual([
       expect.stringContaining("skills add test-audit"),
