@@ -27,7 +27,7 @@ type Props = {
 type Field = { key: AnswerKey; label: string; help: string };
 type TextKey = "name" | "description" | "protected" | "context";
 
-const FIELDS: readonly Field[] = [
+export const FIELDS: readonly Field[] = [
   {
     key: "name",
     label: "Project name",

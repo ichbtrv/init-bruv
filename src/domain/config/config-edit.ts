@@ -1,23 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 import { parseDocument } from "yaml";
 import { AGENTS } from "../planning/agents.ts";
-import { parseCommands } from "../planning/ci.ts";
-import { parseGithubFiles } from "../planning/github-files.ts";
-import {
-  namedSkills,
-  parseSkills,
-  type Skill,
-  skillName,
-  skillSources,
-} from "../planning/skills.ts";
+import { type Skill, skillName } from "../planning/skills.ts";
 import { withoutLogins } from "../references/same-source.ts";
-import { parseBranches } from "../rules/branches.ts";
-import { DEFAULT_DOCS_MAX_BYTES, parseDocsChecks } from "../rules/rules.ts";
+import { DEFAULT_DOCS_MAX_BYTES } from "../rules/rules.ts";
 import {
   CONFIG_KEYS,
   type ConfigError,
   type ConfigLayer,
   parseConfig,
+  READERS,
   type Reference,
   REFERENCE_KEYS,
 } from "./config.ts";
@@ -208,35 +200,9 @@ export function parseOption(
 ): { value: ConfigLayer[OptionKey] } | { error: string } {
   const text = input.trim();
   if (!text) return { value: undefined };
-  if (key === "protected") {
-    const parsed = parseBranches(text);
-    return "error" in parsed ? parsed : { value: parsed.branches };
-  }
-  if (key === "docsChecks") {
-    const parsed = parseDocsChecks(text);
-    return "error" in parsed ? parsed : { value: parsed.checks };
-  }
-  if (key === "githubFiles") {
-    const parsed = parseGithubFiles(text);
-    return parsed.files ? { value: parsed.files } : { error: parsed.error };
-  }
-  if (key === "skills") {
-    const sources = skillSources(layer.skills);
-    const parsed = parseSkills(text, sources);
-    return parsed.skills ? { value: namedSkills(parsed.skills, sources) } : { error: parsed.error };
-  }
-  const raw =
-    key === "docsMaxBytes"
-      ? Number(text)
-      : key === "ciCommands"
-        ? parseCommands(text)
-        : /^(yes|true)$/i.test(text)
-          ? true
-          : /^(no|false)$/i.test(text)
-            ? false
-            : text;
-  const typed = key === "name" || key === "description" ? text : raw;
-  const { layer: read, errors } = parseConfig(JSON.stringify({ [key]: typed }), "");
+  const typed = READERS[key].fromText(text, layer);
+  if (!("unchecked" in typed)) return typed;
+  const { layer: read, errors } = parseConfig(JSON.stringify({ [key]: typed.unchecked }), "");
   return errors[0] ? { error: `${key} takes ${errors[0].expected}` } : { value: read[key] };
 }
 

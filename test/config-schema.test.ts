@@ -21,6 +21,7 @@ import { GITHUB_FILES } from "../src/domain/planning/github-files.ts";
 import { FILL_DOCS, SKILL_SOURCE_KEYS, SKILLS } from "../src/domain/planning/skills.ts";
 import { BRANCH_PATTERN } from "../src/domain/rules/branches.ts";
 import { DOCS_CHECKS } from "../src/domain/rules/rules.ts";
+import { FIELDS } from "../src/ui/SetupScreen.tsx";
 
 type Key = (typeof CONFIG_KEYS)[number];
 type Node = Record<string, unknown>;
@@ -286,6 +287,14 @@ describe("the config merge and editor", () => {
     });
     expect([...OPTIONS, ...SETTINGS].map(({ key }) => key).sort()).toEqual(
       CONFIG_KEYS.filter((key) => key !== "references").sort(),
+    );
+  });
+
+  it("have every key on the setup page, except the ones left out on purpose", () => {
+    const notAsked = ["docsMaxBytes", "menuNumbers", "references"];
+    const onlyAsked = ["context"];
+    expect(FIELDS.map(({ key }) => key).sort()).toEqual(
+      [...CONFIG_KEYS.filter((key) => !notAsked.includes(key)), ...onlyAsked].sort(),
     );
   });
 
