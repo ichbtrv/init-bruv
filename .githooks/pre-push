@@ -1,5 +1,5 @@
 #!/bin/sh
-# managed by init-bruv v10 — do not edit
+# managed by init-bruv v11 — do not edit
 # Rewritten on every `init-bruv init`. Change the protected branches with `init-bruv init --protected`,
 # and what runs before a push with `--push-checks` and `--ci-commands`.
 

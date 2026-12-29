@@ -14,7 +14,7 @@ import { DOCS_MAP_PATH, parseDocsMap } from "../../domain/rules/docs-map.ts";
 import { ARCHITECTURE_RULES_PATH, chainingHelp, COMMIT_PATTERN, DEFAULT_DOCS_MAX_BYTES, DEFAULT_PROTECTED, DOCS_CHECKS, HOOK_NAMES, HOOKS_DIR, HOOKS_VERSION, hookVars, hookVersion, isOurHooksPath, isScriptNeeded, MANAGED_SCRIPTS, MAX_SUBJECT, RUN_CHECKS } from "../../domain/rules/rules.ts";
 import { readConfigFiles } from "../../infrastructure/filesystem/config-files.ts";
 import { readManagedChecks } from "../../infrastructure/filesystem/managed-hooks.ts";
-import { isExecutable, markdownDocs, pathExists, readIfExists, readOrEmpty, readSafetyBugs, readText, readWorkflows } from "../../infrastructure/filesystem/project-files.ts";
+import { isExecutable, markdownDocs, pathExists, readIfExists, readOrEmpty, readRegressions, readText, readWorkflows } from "../../infrastructure/filesystem/project-files.ts";
 import { runShellScript } from "../../infrastructure/filesystem/shell.ts";
 import { skillDocs } from "../../infrastructure/filesystem/skill-files.ts";
 import { templates } from "../../infrastructure/filesystem/templates.ts";
@@ -45,7 +45,7 @@ export function doctor(root: string, env: NodeJS.ProcessEnv = process.env): Doct
       checkLinks(root, docs),
       checkDocsMap(root),
       ...checkArchitectureRules(root),
-      ...checkSafetyBugs(root),
+      ...checkRegressions(root),
       ...checkWorkflows(root),
       checkRootGlossary(root),
       checkConfig(errors),
@@ -85,7 +85,7 @@ function docsNotes(root: string, docs: { file: string; text: string }[]) {
 // Runs this CLI's own copy of the script, so a target project's edited or outdated one can't hide a finding.
 function secretNotes(root: string, env: NodeJS.ProcessEnv) {
   const template = templates.hooks.find(({ path }) => path === `${HOOKS_DIR}/check-secrets`)!;
-  const script = render(template.body, hookVars({ protected: DEFAULT_PROTECTED, docsChecks: [], docsMaxBytes: DEFAULT_DOCS_MAX_BYTES, architectureChecks: false, safetyTests: false, pushChecks: false, ciCommands: [] }));
+  const script = render(template.body, hookVars({ protected: DEFAULT_PROTECTED, docsChecks: [], docsMaxBytes: DEFAULT_DOCS_MAX_BYTES, architectureChecks: false, regressionTests: false, pushChecks: false, ciCommands: [] }));
   const { status, stdout } = runShellScript(root, script, ["--all"], env);
   if (status !== 0 && status !== 1) return ["Tracked files weren't scanned for secrets: the check couldn't run"];
   return stdout.split("\n").filter(Boolean).map((line) => `Possible secret in ${line}`);
@@ -128,8 +128,8 @@ function checkHooksPath(root: string, { hooksPath, defaultHooks }: HookFolders):
 
 /** Project config the managed scripts don't follow yet, because init hasn't run since it changed. */
 function unappliedConfig(root: string, files: ConfigFile[]) {
-  const { docsChecks, docsMaxBytes, architectureChecks, safetyTests, pushChecks, ciCommands } = projectLayer(files);
-  const { managedDocsChecks, managedDocsMaxBytes, managedArchitectureChecks, managedSafetyTests, managedPushChecks, managedPushCommands } = readManagedChecks(root);
+  const { docsChecks, docsMaxBytes, architectureChecks, regressionTests, pushChecks, ciCommands } = projectLayer(files);
+  const { managedDocsChecks, managedDocsMaxBytes, managedArchitectureChecks, managedRegressionTests, managedPushChecks, managedPushCommands } = readManagedChecks(root);
   const differs = docsChecks && managedDocsChecks && DOCS_CHECKS.some((check) => docsChecks.includes(check) !== managedDocsChecks.includes(check));
   return [
     ...(differs ? [`docsChecks in the project config is ${docsChecks.join(", ") || "none"}, but the hooks run ${managedDocsChecks.join(", ") || "none"}`] : []),
@@ -139,8 +139,8 @@ function unappliedConfig(root: string, files: ConfigFile[]) {
     ...(architectureChecks !== undefined && managedArchitectureChecks !== undefined && architectureChecks !== managedArchitectureChecks
       ? [`architectureChecks in the project config is ${architectureChecks}, but in the hooks it is ${managedArchitectureChecks}`]
       : []),
-    ...(safetyTests !== undefined && managedSafetyTests !== undefined && safetyTests !== managedSafetyTests
-      ? [`safetyTests in the project config is ${safetyTests}, but in the hooks it is ${managedSafetyTests}`]
+    ...(regressionTests !== undefined && managedRegressionTests !== undefined && regressionTests !== managedRegressionTests
+      ? [`regressionTests in the project config is ${regressionTests}, but in the hooks it is ${managedRegressionTests}`]
       : []),
     ...(pushChecks !== undefined && managedPushChecks !== undefined && pushChecks !== managedPushChecks
       ? [`pushChecks in the project config is ${pushChecks}, but in the hooks it is ${managedPushChecks}`]
@@ -152,8 +152,8 @@ function unappliedConfig(root: string, files: ConfigFile[]) {
 }
 
 function checkHooks(root: string, files: ConfigFile[]): Check {
-  const { managedDocsChecks: docsChecks = [], managedArchitectureChecks: architectureChecks = false, managedSafetyTests: safetyTests = false } = readManagedChecks(root);
-  const current = { docsChecks, architectureChecks, safetyTests };
+  const { managedDocsChecks: docsChecks = [], managedArchitectureChecks: architectureChecks = false, managedRegressionTests: regressionTests = false } = readManagedChecks(root);
+  const current = { docsChecks, architectureChecks, regressionTests };
   const problems = MANAGED_SCRIPTS.flatMap((name) => {
     const path = `${HOOKS_DIR}/${name}`;
     const file = join(root, path);
@@ -219,12 +219,12 @@ function checkArchitectureRules(root: string): Check[] {
 }
 
 /** Nothing when the checks are off. Whether the tests catch each bug takes a test run, which is left to CI. */
-function checkSafetyBugs(root: string): Check[] {
-  if (!readManagedChecks(root).managedSafetyTests) return [];
-  const { bugs, errors } = readSafetyBugs(root);
+function checkRegressions(root: string): Check[] {
+  if (!readManagedChecks(root).managedRegressionTests) return [];
+  const { bugs, errors } = readRegressions(root);
   return errors.length
-    ? [{ ok: false, label: "Safety bugs have problems", fix: "Fix each file in safety-bugs/", details: errors }]
-    : [{ ok: true, label: `Safety bugs: ${bugs.length} listed, all applicable` }];
+    ? [{ ok: false, label: "Regressions have problems", fix: "Fix each problem listed here", details: errors }]
+    : [{ ok: true, label: `Regressions: ${bugs.length} listed, all applicable` }];
 }
 
 /** Nothing when no workflow runs a script that is gone. */
@@ -235,8 +235,8 @@ function checkWorkflows(root: string): Check[] {
 }
 
 function ciNotes(root: string) {
-  const { managedDocsChecks = [], managedSafetyTests, managedPushChecks } = readManagedChecks(root);
-  const ciOnly = [...managedDocsChecks.filter((check) => check === "orphans" || check === "samples"), ...(managedSafetyTests ? ["safety tests"] : [])];
+  const { managedDocsChecks = [], managedRegressionTests, managedPushChecks } = readManagedChecks(root);
+  const ciOnly = [...managedDocsChecks.filter((check) => check === "orphans" || check === "samples"), ...(managedRegressionTests ? ["regression tests"] : [])];
   if (!ciOnly.length || managedPushChecks || readWorkflows(root).some(({ text }) => text.includes(RUN_CHECKS))) return [];
   return [`No GitHub workflow runs ${RUN_CHECKS}, and these only run in CI: ${ciOnly.join(", ")}. To add one: init-bruv --ci. To run them before each push: init-bruv --push-checks`];
 }

@@ -37,7 +37,7 @@ const FIELDS: readonly Field[] = [
   { key: "protected", label: "Protected branches", help: "Branches you can't commit or push to, separated by commas." },
   { key: "docsChecks", label: "Docs checks", help: "Keep the docs easy for an agent to read. Press enter to choose which checks to run." },
   { key: "architectureChecks", label: "Architecture rules", help: "Enforce docs/architecture-rules: what must not import what, and what must not exist." },
-  { key: "safetyTests", label: "Safety tests", help: "Check in CI that the tests catch the bugs you list in safety-bugs/. Needs Vitest." },
+  { key: "regressionTests", label: "Regression tests", help: "Check in CI that the tests catch the bugs you list in regressions/. Needs Vitest." },
   { key: "pushChecks", label: "Push checks", help: "Run the CI commands, and the checks only CI would run, before each push." },
   { key: "ci", label: "CI workflow", help: "Write a GitHub Actions workflow that runs your commands and the checks on every pull request." },
   { key: "ciCommands", label: "CI commands", help: "What CI and the push checks run. Press enter to choose, or to add your own." },
@@ -75,7 +75,7 @@ export function SetupScreen({ setup, dryRun, colorDepth, loadSkill, onDone, onBa
     setStatus(undefined);
   };
   const toggle = (key: AnswerKey, back: boolean) => {
-    if (key === "architectureChecks" || key === "safetyTests" || key === "pushChecks" || key === "ci" || key === "releases" || key === "github") return change(key, () => setAnswers((a) => ({ ...a, [key]: !a[key] })));
+    if (key === "architectureChecks" || key === "regressionTests" || key === "pushChecks" || key === "ci" || key === "releases" || key === "github") return change(key, () => setAnswers((a) => ({ ...a, [key]: !a[key] })));
     const step = back ? agentChoices.length - 1 : 1;
     change(key, () => setAnswers((a) => ({ ...a, fill: agentChoices[(agentChoices.indexOf(a.fill) + step) % agentChoices.length] })));
   };

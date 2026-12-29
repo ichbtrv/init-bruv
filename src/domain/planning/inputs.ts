@@ -14,7 +14,7 @@ export type InputFlags = {
   protected?: string;
   docsChecks?: string;
   architectureChecks?: boolean;
-  safetyTests?: boolean;
+  regressionTests?: boolean;
   pushChecks?: boolean;
   ci?: boolean;
   ciCommands?: string;
@@ -53,7 +53,7 @@ export function defaultAnswers(
     docsChecks: (docsFlag && "checks" in docsFlag ? docsFlag.checks : undefined) ?? project.docsChecks ?? state.managedDocsChecks ?? config.docsChecks ?? [],
     docsMaxBytes: project.docsMaxBytes ?? state.managedDocsMaxBytes ?? config.docsMaxBytes ?? DEFAULT_DOCS_MAX_BYTES,
     architectureChecks: flags.architectureChecks ?? project.architectureChecks ?? state.managedArchitectureChecks ?? config.architectureChecks ?? false,
-    safetyTests: flags.safetyTests ?? project.safetyTests ?? state.managedSafetyTests ?? config.safetyTests ?? false,
+    regressionTests: flags.regressionTests ?? project.regressionTests ?? state.managedRegressionTests ?? config.regressionTests ?? false,
     pushChecks,
     ci: flags.ci ?? (flags.ciCommands === undefined || pushChecks ? config.ci : true) ?? false,
     ciCommands: (flags.ciCommands === undefined ? (project.ciCommands ?? state.managedPushCommands ?? config.ciCommands) : parseCommands(flags.ciCommands)) ?? state.ci.suggested.map(({ command }) => command),
@@ -74,12 +74,12 @@ export type AnswerSource = "a flag" | "the current hooks" | "config" | Descripti
 /** Where each answer that isn't a plain default came from, in the order `defaultAnswers` looks. */
 export function answerSources(state: RepoState, flags: InputFlags, config: Config, project: ConfigLayer = {}) {
   const sources: Partial<Record<AnswerKey, AnswerSource>> = {};
-  for (const key of ["protected", "docsChecks", "architectureChecks", "safetyTests", "pushChecks", "ci", "ciCommands", "releases", "githubFiles", "skills", "github", "fill", "name", "description"] as const) {
+  for (const key of ["protected", "docsChecks", "architectureChecks", "regressionTests", "pushChecks", "ci", "ciCommands", "releases", "githubFiles", "skills", "github", "fill", "name", "description"] as const) {
     if (flags[key] !== undefined) sources[key] = "a flag";
     else if (key === "protected" && state.managedProtected) sources[key] = "the current hooks";
     else if (key === "docsChecks" && !project.docsChecks && state.managedDocsChecks) sources[key] = "the current hooks";
     else if (key === "architectureChecks" && project[key] === undefined && state.managedArchitectureChecks !== undefined) sources[key] = "the current hooks";
-    else if (key === "safetyTests" && project[key] === undefined && state.managedSafetyTests !== undefined) sources[key] = "the current hooks";
+    else if (key === "regressionTests" && project[key] === undefined && state.managedRegressionTests !== undefined) sources[key] = "the current hooks";
     else if (key === "pushChecks" && project[key] === undefined && state.managedPushChecks !== undefined) sources[key] = "the current hooks";
     else if (key === "ciCommands" && project[key] === undefined && state.managedPushCommands) sources[key] = "the current hooks";
     else if (config[key] !== undefined) sources[key] = "config";

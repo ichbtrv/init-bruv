@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Proves that the tests protecting safety-critical code would notice if it
  * broke. A passing suite doesn't show that: a test can pass without checking
  * anything.
  *
- * Each JSON file in `safety-bugs/` is a bug that must never ship. This applies
+ * Each JSON file in `regressions/` is a bug that must never ship. This applies
  * one at a time in memory, runs the test it names, and fails unless that test
  * fails. A test must also pass without the bug, or its failure proves nothing.
  * Your files are never changed.
@@ -22,7 +22,8 @@ import { stripVTControlCharacters } from "node:util";
 import { git, plural, runCheck } from "./check-lib.mjs";
 
 const NAME = "check-safety";
-const CATALOG = "safety-bugs";
+const CATALOG = "regressions";
+const FORMER_CATALOG = "safety-bugs";
 const WORKER = fileURLToPath(new URL("./check-safety-worker.mjs", import.meta.url));
 const INJECT = new URL("./check-safety-inject.mjs", import.meta.url).href;
 const FIELDS = ["invariant", "file", "find", "replace", "test", "filter"];
@@ -104,18 +105,28 @@ export function validateCatalog(entries, readFile) {
 }
 
 export function loadCatalog(root) {
+  const list = (folder) => {
+    const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+    return names.filter((name) => name.endsWith(".json")).sort();
+  };
   const folder = path.join(root, CATALOG);
-  const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
-  const entries = names
-    .filter((name) => name.endsWith(".json"))
-    .sort()
-    .map((name) => ({ name, text: fs.readFileSync(path.join(folder, name), "utf8") }));
-  return validateCatalog(entries, (file) => {
+  const entries = list(folder).map((name) => ({
+    name,
+    text: fs.readFileSync(path.join(folder, name), "utf8"),
+  }));
+  const { bugs, errors } = validateCatalog(entries, (file) => {
     const absolute = path.join(root, file);
     return fs.statSync(absolute, { throwIfNoEntry: false })?.isFile()
       ? fs.readFileSync(absolute, "utf8")
       : undefined;
   });
+  const former = list(path.join(root, FORMER_CATALOG)).length;
+  if (former > 0) {
+    errors.unshift(
+      `${FORMER_CATALOG}/ is now called ${CATALOG}/, and still holds ${plural(former, "bug")} that would not be checked. Move them: mkdir -p ${CATALOG} && git mv ${FORMER_CATALOG}/*.json ${CATALOG}/`,
+    );
+  }
+  return { bugs, errors };
 }
 
 /** Resolves `--only`: an exact id, else the single id it starts. */
@@ -203,9 +214,9 @@ function runTests(scratch, label, { tests, filters, bug }) {
     output,
     singleWorker: bug !== undefined,
   });
-  delete env.INIT_BRUV_SAFETY_BUG;
+  delete env.INIT_BRUV_REGRESSION;
   if (bug) {
-    env.INIT_BRUV_SAFETY_BUG = JSON.stringify({
+    env.INIT_BRUV_REGRESSION = JSON.stringify({
       path: path.resolve(bug.file),
       find: bug.find,
       replace: bug.replace,
@@ -377,7 +388,7 @@ async function runBugs(bugs, options) {
   explained.forEach(explain);
   const caught = outcomes.filter(({ outcome }) => outcome.result === "caught").length;
   console.log(
-    `\n[${NAME}] ${caught === bugs.length ? "ok —" : "FAIL:"} ${caught} / ${bugs.length} safety bugs caught in ${seconds(performance.now() - started)}`,
+    `\n[${NAME}] ${caught === bugs.length ? "ok —" : "FAIL:"} ${caught} / ${bugs.length} regressions caught in ${seconds(performance.now() - started)}`,
   );
   return caught === bugs.length ? 0 : 1;
 }

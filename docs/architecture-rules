@@ -20,5 +20,5 @@ no-import src/application/* src/ui/*,src/cli.tsx,ink,react everything but the UI
 no-import src/application/* node:fs,node:fs/*,node:child_process services order the steps; infrastructure reads, writes and runs
 no-import src/ui/* src/infrastructure/*,node:fs,node:fs/*,node:child_process the UI stays dumb; the CLI passes in the reads and writes
 no-import src/cli.tsx src/infrastructure/*,node:fs,node:fs/*,node:child_process the command line calls services, and doesn't know how they work
-no-import templates/hooks/* *,!node:*,!templates/hooks/*,!vitest,!vitest/* target projects have only Node, and Vitest for the safety tests
+no-import templates/hooks/* *,!node:*,!templates/hooks/*,!vitest,!vitest/* target projects have only Node, and Vitest for the regression tests
 no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md

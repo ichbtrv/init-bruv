@@ -35,7 +35,7 @@ function commit(repo: string, files: Record<string, string>, message = "feat: ch
 /** A repo on a branch, whose first commit holds what init wrote and `files`. */
 function setup(files: Record<string, string> = {}) {
   const repo = tempRepo();
-  const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: true, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+  const answers = { name: "demo", description: "", protected: ["main"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: true, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
   write(repo, files);
   apply(repo, plan(readRepoState(repo), answers, { interactive: false, templates }).ops.filter((op) => op.kind !== "git-commit"), () => 0);
   git(repo, "add", "-A");

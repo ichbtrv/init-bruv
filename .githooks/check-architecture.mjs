@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Mechanical enforcement of the architecture rules in `docs/architecture-rules`.
  *

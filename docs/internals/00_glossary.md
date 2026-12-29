@@ -27,7 +27,7 @@ Shared vocabulary for init-bruv, a personal CLI that prepares a repository for w
 - **Architecture rules** — the developer's list, in `docs/architecture-rules`, of what must not import what and which paths must not exist. _Avoid:_ lint rules, invariants.
 - **Baseline** — the count of known breaks of each architecture rule per file, which may only shrink. _Avoid:_ allowlist, ignore file.
 - **Eval** — a run by hand that lets a real agent set up throwaway repos and checks what it leaves behind. _Avoid:_ test, benchmark.
-- **Safety bug** — a deliberate bug listed in `safety-bugs/`, applied in memory to prove that a test catches it. _Avoid:_ mutation, known bug.
+- **Regression** — a deliberate bug listed in `regressions/`, applied in memory to prove that a test catches it. _Avoid:_ safety bug, mutation, known bug.
 - **Template** — a file the CLI writes into a target project, kept in one folder of this repo. _Avoid:_ scaffold, boilerplate.
 - **Init commit** — the root commit of a repo that had no commits, on the main protected branch, holding the files `init` wrote and any the agent created during `--fill`. `init` makes it, after the agent exits. _Avoid:_ initial commit on a feature branch.
 - **Setup commit** — the commit `--commit` asks for in a repo with history, holding the files `init` wrote and those the agent changed. _Avoid:_ init commit, which is the root commit.

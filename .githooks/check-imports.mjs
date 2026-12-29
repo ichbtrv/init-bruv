@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Finds what a JavaScript or TypeScript file imports, and the repo file or
  * package each import leads to. Shared by the checks; running it does nothing.

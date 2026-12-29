@@ -6,7 +6,7 @@
 # docsChecks: [frontmatter, size, links, orphans] # also samples, budget
 # docsMaxBytes: 20000
 # architectureChecks: false
-# safetyTests: false
+# regressionTests: false
 # pushChecks: false
 # ci: false
 # releases: false

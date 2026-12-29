@@ -35,7 +35,7 @@ const state = (overrides: Partial<RepoState> = {}): RepoState => ({
   managedDocsChecks: undefined,
   managedDocsMaxBytes: undefined,
   managedArchitectureChecks: undefined,
-  managedSafetyTests: undefined,
+  managedRegressionTests: undefined,
   managedPushChecks: undefined,
   managedPushCommands: undefined,
   scripts: new Map(),
@@ -44,7 +44,7 @@ const state = (overrides: Partial<RepoState> = {}): RepoState => ({
   unstagedScripts: new Set(),
   ...overrides,
 });
-const answers: Answers = { name: "demo", description: "A demo.", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers: Answers = { name: "demo", description: "A demo.", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 const plan = (s: RepoState, a: Answers, opts: { interactive?: boolean; config?: Config } = {}) =>
   planFor(s, a, { interactive: opts.interactive ?? false, templates, config: opts.config }).ops;
 const byPath = (ops: ReturnType<typeof plan>) => new Map(ops.flatMap((op) => ("path" in op ? [[op.path, op]] : [])));

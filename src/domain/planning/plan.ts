@@ -17,7 +17,7 @@ export type Answers = {
   docsChecks: DocsCheck[];
   docsMaxBytes: number;
   architectureChecks: boolean;
-  safetyTests: boolean;
+  regressionTests: boolean;
   pushChecks: boolean;
   ci: boolean;
   ciCommands: string[];
@@ -56,9 +56,9 @@ const ARCHITECTURE_SECTION = `### Architecture rules
 
 [\`${ARCHITECTURE_RULES_PATH}\`](./${ARCHITECTURE_RULES_PATH}) lists what must not import what, and paths that must not exist, each with its reason. The hooks enforce it. Follow the rule instead of working around it, and never raise a count in \`docs/architecture-baseline\`: known breaks may only shrink.`;
 
-const SAFETY_SECTION = `### Safety bugs
+const SAFETY_SECTION = `### Regressions
 
-[\`safety-bugs/\`](./${SAFETY_README_PATH}) lists bugs that must never ship, each with the test that has to catch it. Add one when you write or change code that protects something: login, permissions, signatures, file paths, deletes, payments or git safety. If a bug isn't caught, fix the test, not the entry.`;
+[\`regressions/\`](./${SAFETY_README_PATH}) lists bugs that must never ship, each with the test that has to catch it. Add one when you write or change code that protects something: login, permissions, signatures, file paths, deletes, payments or git safety. If a bug isn't caught, fix the test, not the entry.`;
 
 export const isCiOff = ({ ciWorkflow }: Pick<RepoState, "ciWorkflow">, { ci }: Pick<Answers, "ci">) => !ci && !ciWorkflow;
 
@@ -139,7 +139,7 @@ export function plan(
     maxSubject: String(MAX_SUBJECT),
     commitTypes: COMMIT_TYPES.map((type) => `\`${type}\``).join(", "),
     architecture: answers.architectureChecks ? ARCHITECTURE_SECTION : "",
-    safety: answers.safetyTests ? SAFETY_SECTION : "",
+    safety: answers.regressionTests ? SAFETY_SECTION : "",
     // An active rule would block the commit that adds it in a project that still has the file.
     glossaryRule: `${state.existing.has("GLOSSARY.md") ? "# " : ""}no-path GLOSSARY.md the only glossary is docs/internals/00_glossary.md`,
     references: referencesSection(config.references),
@@ -153,7 +153,7 @@ export function plan(
     body: render(body, githubVars),
   }));
 
-  const human = [...templates.human, ...(answers.architectureChecks ? [templates.architectureRules] : []), ...(answers.safetyTests ? [templates.safetyReadme] : []), ...(answers.releases ? templates.release : []), ...github];
+  const human = [...templates.human, ...(answers.architectureChecks ? [templates.architectureRules] : []), ...(answers.regressionTests ? [templates.safetyReadme] : []), ...(answers.releases ? templates.release : []), ...github];
   for (const { path, body } of human) {
     ops.push(fileOp(state.existing, { path, content: render(body, vars).replace(/\n{3,}/g, "\n\n").replace(/\n+$/, "\n") }));
   }

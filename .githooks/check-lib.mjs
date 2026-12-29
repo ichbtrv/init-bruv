@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Shared by the Node checks beside it: reading the repo through git, matching
  * globs, and one way to report. Running it does nothing.

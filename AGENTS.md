@@ -29,7 +29,7 @@ The hooks in `.githooks/` enforce these, the [docs map](./docs/docs-map) and the
 - When something fails, find the cause before retrying. Rerun only after you changed something or confirmed the failure was transient.
 - Checks only get stricter. Fix the violation. Never raise a baseline or a limit, or add an ignore, to make a check pass.
 - When a type, an assert or a script can enforce a rule, use that instead of adding prose here.
-- If a bug in [`safety-bugs/`](./safety-bugs/README.md) isn't caught, fix the test, not the entry.
+- If a bug in [`regressions/`](./regressions/README.md) isn't caught, fix the test, not the entry.
 - Read the diff before handing back: no secrets, generated files, debug leftovers, or unrelated edits.
 
 To try the CLI by hand, see [Running](./docs/operations/00_development.md#running).
@@ -97,7 +97,7 @@ Top-level folders only. Update this list when you add, move or remove one.
 - [`schema/`](./schema/): the JSON schema for the config files.
 - [`test/`](./test/): unit, UI and end-to-end tests.
 - [`evals/`](./evals/setup/README.md): checks that a real agent sets up a project as we expect. Run by hand, because it calls a paid model.
-- [`safety-bugs/`](./safety-bugs/README.md): bugs that must never ship, which CI injects to prove the tests catch them.
+- [`regressions/`](./regressions/README.md): bugs that must never ship, which CI injects to prove the tests catch them.
 - [`docs/`](./docs/): project docs.
 - `.githooks/`: the hooks and checks this CLI generated for this repo.
 

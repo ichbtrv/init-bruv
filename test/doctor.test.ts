@@ -16,7 +16,7 @@ import { run, tempDir, tempRepo } from "./helpers.ts";
 // Each doctor run starts git several times, which nears vitest's 5s default on a busy machine.
 vi.setConfig({ testTimeout: 20_000 });
 
-const answers = { name: "demo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, safetyTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
+const answers = { name: "demo", description: "", protected: ["main", "master"], docsChecks: [], docsMaxBytes: 20_000, architectureChecks: false, regressionTests: false, pushChecks: false, ci: false, ciCommands: [], releases: false, githubFiles: [], skills: [], github: false, fill: undefined };
 
 function setup(repo = tempRepo()) {
   apply(repo, plan(readRepoState(repo), answers, { interactive: false, templates }).ops, () => 0);
@@ -150,14 +150,14 @@ describe("doctor", () => {
     expect(failed(repo)).toMatchObject([{ details: [expect.stringContaining("architecture-rules:2"), "docs/architecture-rules:1 'src/*' matches no file"] }]);
   });
 
-  it("flags a safety bug that no longer matches the code, only when they are on", () => {
+  it("flags a regression that no longer matches the code, only when they are on", () => {
     const repo = setup();
-    const on = { ...answers, safetyTests: true };
+    const on = { ...answers, regressionTests: true };
     apply(repo, plan(readRepoState(repo), on, { interactive: false, templates }).ops, () => 0);
     expect(failed(repo)).toEqual([]);
     const bug = { invariant: "x", file: "AGENTS.md", find: "not in there", replace: "", test: "README.md", filter: "x" };
-    writeFileSync(join(repo, "safety-bugs/moved.json"), JSON.stringify(bug));
-    expect(failed(repo)).toMatchObject([{ details: [expect.stringContaining("safety-bugs/moved.json: \"find\" must occur exactly once in AGENTS.md but occurs 0 times")] }]);
+    writeFileSync(join(repo, "regressions/moved.json"), JSON.stringify(bug));
+    expect(failed(repo)).toMatchObject([{ details: [expect.stringContaining("regressions/moved.json: \"find\" must occur exactly once in AGENTS.md but occurs 0 times")] }]);
   });
 
   it("notes a tracked secret without failing or printing it", () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// managed by init-bruv v10 — do not edit
+// managed by init-bruv v11 — do not edit
 /**
  * Runs the tests check-safety.mjs asks for and writes what each one did as
  * JSON. It is a process of its own so that a bug which never ends can be

@@ -121,21 +121,29 @@ git add docs/architecture-rules docs/architecture-baseline
 
 The rules run at commit and in CI, and need Node.
 
-## Safety tests
+## Regression tests
 
-A passing test suite doesn't prove that your safety checks are tested. Turn on `safetyTests`, on the setup page, with `--safety-tests` or in config, and list the bugs that must never ship in `safety-bugs/`, such as "a guest can delete a project". CI applies each one in memory, runs the test that should notice, and fails if it still passes. Your files are never changed.
+A passing test suite doesn't prove that your safety checks are tested. Turn on `regressionTests`, on the setup page, with `--regression-tests` or in config, and list the bugs that must never ship in `regressions/`, such as "a guest can delete a project". CI applies each one in memory, runs the test that should notice, and fails if it still passes. Your files are never changed.
 
-`init` writes `safety-bugs/README.md`, which shows how to add one. To run them yourself:
+`init` writes `regressions/README.md`, which shows how to add one. To run them yourself:
 
 ```sh
 node .githooks/check-safety.mjs
+```
+
+The setting used to be called `safetyTests`. A config file that still has it is rejected, with the new name: change the key to `regressionTests`.
+
+The folder used to be called `safety-bugs/`. While that folder still holds bugs, the check and `init-bruv doctor` fail, because those bugs would not be checked. Move them, then remove the old README:
+
+```sh
+mkdir -p regressions && git mv safety-bugs/*.json regressions/
 ```
 
 They need Vitest 3 or later, installed at the root of the project. CI has to install your dependencies before it runs `sh .githooks/run-checks --all`.
 
 ## CI
 
-Turn on `ci`, on the setup page, with `--ci` or in config, and `init` writes `.github/workflows/ci.yml`. It installs your dependencies, runs your commands, and then runs the checks on the whole repo, for every pull request and every push to a protected branch. Some checks (`orphans`, `samples` and the safety tests) only run there, or [before a push](./03_push_checks.md).
+Turn on `ci`, on the setup page, with `--ci` or in config, and `init` writes `.github/workflows/ci.yml`. It installs your dependencies, runs your commands, and then runs the checks on the whole repo, for every pull request and every push to a protected branch. Some checks (`orphans`, `samples` and the regression tests) only run there, or [before a push](./03_push_checks.md).
 
 `init` suggests the commands it finds: `check`, `lint`, `typecheck`, `build` and `test` in `package.json`, a `justfile` or a `Makefile`, and the usual ones for Rust, Go and Python with uv. Untick what you don't want, or add your own. Without the setup page, use `--ci-commands "pnpm run lint, pnpm run test"`, or `ciCommands` in config.
 

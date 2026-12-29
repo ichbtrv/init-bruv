@@ -76,5 +76,6 @@ What gets easier, what gets harder, and what this rules out.
 - [0021. Run the CI checks before a push](./0021-run-checks-before-a-push.md): accepted
 - [0022. Commit the setup on request in a repo with history](./0022-commit-setup-on-request.md): accepted
 - [0023. Split src into layers](./0023-split-src-into-layers.md): accepted
+- [0024. Rename safety-bugs to regressions](./0024-rename-to-regressions.md): accepted
 
 0010 to 0018 record decisions that were already in force when they were written down.

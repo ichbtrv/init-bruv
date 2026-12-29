@@ -23,7 +23,7 @@ export const OPTIONS: readonly Option[] = [
   { key: "docsChecks", label: "Docs checks", unset: "none", help: "Checks that keep the docs easy for an agent to read. Select none to turn them off." },
   { key: "docsMaxBytes", label: "Docs page limit", unset: String(DEFAULT_DOCS_MAX_BYTES), help: "The most bytes a page under docs/ can have before the size check fails." },
   { key: "architectureChecks", label: "Architecture rules", unset: "asks (no)", help: "Enforce docs/architecture-rules at commit and in CI.", choices: [true, false] },
-  { key: "safetyTests", label: "Safety tests", unset: "asks (no)", help: "Check in CI that the tests catch the bugs in safety-bugs/. Needs Vitest.", choices: [true, false] },
+  { key: "regressionTests", label: "Regression tests", unset: "asks (no)", help: "Check in CI that the tests catch the bugs in regressions/. Needs Vitest.", choices: [true, false] },
   { key: "pushChecks", label: "Push checks", unset: "asks (no)", help: "Run the CI commands, and the checks that otherwise run only in CI, before each push.", choices: [true, false] },
   { key: "ci", label: "CI workflow", unset: "asks (no)", help: "Write a GitHub Actions workflow that runs your commands and the checks.", choices: [true, false] },
   { key: "ciCommands", label: "CI commands", unset: "found in the project", help: "What the CI workflow and the push checks run. Usually only worth setting per project." },
